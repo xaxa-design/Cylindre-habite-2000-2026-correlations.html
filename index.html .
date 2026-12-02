@@ -1,0 +1,2292 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cylindre habité · calendrier 2000–2026</title>
+<style>
+:root{--bg:#07090b;--panel:#0f1512;--panel2:#18211c;--line:#2c3a32;--fg:#eef3ef;--mut:#a3b0a8;--acc:#ff6b2c}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font-family:system-ui,Inter,sans-serif}
+canvas{display:block;width:100vw;height:100dvh;touch-action:none}
+.ui{position:fixed;inset:0;z-index:2;pointer-events:none;padding:clamp(12px,3vw,30px);padding-bottom:calc(clamp(12px,3vw,30px) + env(safe-area-inset-bottom));padding-top:calc(clamp(12px,3vw,30px) + env(safe-area-inset-top));display:flex;flex-direction:column;gap:10px}
+.head{order:1}.spacer{order:2;flex:1}.actions{order:3}.panel{order:4}
+.kicker{font-size:11px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut);text-shadow:0 1px 6px #000}
+h1{margin:4px 0 0;font-size:clamp(24px,4vw,44px);font-weight:650;letter-spacing:-.04em;text-shadow:0 2px 12px #000}
+.sub{margin:6px 0 0;max-width:420px;font-size:12px;line-height:1.4;color:var(--mut);text-shadow:0 1px 6px #000}
+.panel{pointer-events:auto;padding:16px;border:1px solid var(--line);border-radius:18px;background:var(--panel);box-shadow:0 18px 50px rgba(0,0,0,.6)}
+button{font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;background:var(--panel2);color:var(--fg);border:1px solid var(--line);border-radius:999px;padding:0 14px;min-height:44px;font-size:12px;font-weight:700;letter-spacing:.04em}
+button:hover{background:#243029}
+button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button:disabled{opacity:.35;cursor:default}
+button[aria-pressed=true]{border-color:var(--acc);box-shadow:0 0 0 1px var(--acc) inset}
+.top{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.tag{margin:0;font-size:11px;font-weight:800;letter-spacing:.1em;color:var(--mut)}
+.chip{flex:none;padding:4px 10px;border-radius:999px;font-size:10px;font-weight:800;letter-spacing:.12em;text-transform:uppercase;background:var(--accent,#3a463e);color:#0b0f0c}
+.event{margin:10px 0 0;color:#fff;font-size:clamp(18px,2.3vw,24px);line-height:1.2;font-weight:700;letter-spacing:-.02em;min-height:3.6em;border-left:4px solid var(--accent,#5c6a62);padding-left:12px}
+.date{margin:10px 0 0;font-size:13px;color:var(--mut);text-transform:capitalize}
+.note{margin:6px 0 0;font-size:11px;line-height:1.35;color:#7d8a82}
+.bar{height:4px;border-radius:2px;background:var(--panel2);margin-top:10px;overflow:hidden}
+.bar i{display:block;height:100%;width:0;background:var(--accent,#5c6a62)}
+.fold{display:contents}
+.tg{flex:none;width:36px;min-height:36px;padding:0;border-radius:10px;font-size:14px}
+.panel.min .fold{display:none}
+#joy{position:fixed;z-index:3;right:22px;bottom:calc(env(safe-area-inset-bottom) + 230px);width:128px;height:128px;border-radius:50%;background:#0f1512;border:1px solid var(--line);touch-action:none;display:none}
+body.walk #joy{display:block}
+#joy i{position:absolute;left:50%;top:50%;width:54px;height:54px;margin:-27px;border-radius:50%;background:var(--acc);pointer-events:none}
+@media(hover:hover) and (pointer:fine){#joy{display:none!important}}
+.row{display:flex;gap:8px;align-items:center;margin-top:10px}
+.sq{flex:0 0 44px;padding:0;border-radius:10px;font-size:16px}
+.row input[type=range]{flex:1;min-width:0;height:44px;accent-color:var(--acc);background:transparent}
+.yv{flex:0 0 46px;text-align:center;font-weight:800;font-size:14px}
+.nav button{flex:1;border-radius:10px}
+.months{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:10px}
+.month{border-radius:8px;padding:0;font-size:11px}
+.month.active{border-color:var(--accent,#ff7837);color:#fff;background:#2b3a31}
+.actions{pointer-events:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn.primary{background:#eef3ef;color:#0c120e;border-color:#eef3ef}
+.btn.news{background:var(--acc);color:#140a05;border-color:var(--acc)}
+.sq2{padding:0;width:44px;font-size:18px}
+.state{margin:0;font-size:12px;color:var(--mut);text-shadow:0 1px 6px #000}
+.hint{display:none;margin:0;font-size:11px;line-height:1.45;color:var(--mut)}
+#status{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:24px;background:var(--bg);font-size:15px;z-index:5}
+#status.hide{display:none}
+@media(max-width:760px){
+ .months{display:flex;overflow-x:auto;gap:6px;padding-bottom:2px;scrollbar-width:none}
+ .month{flex:0 0 54px}
+ .note,.sub,.kicker,.state{display:none}
+ .actions{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+ .actions button{flex:none}
+ .event{min-height:0;font-size:17px;margin-top:8px}
+ .date{margin-top:6px}
+ .panel{padding:12px}
+ .row{margin-top:8px}
+ button{padding:0 11px}
+}
+@media(min-width:761px){
+ .ui{display:grid;grid-template-columns:minmax(200px,1fr) minmax(290px,400px);grid-template-rows:auto 1fr auto}
+ .head{grid-column:1;grid-row:1}
+ .panel{grid-column:2;grid-row:1/3;align-self:start}
+ .actions{grid-column:1;grid-row:3}
+ .spacer{display:none}
+ .hint{display:block;grid-column:2;grid-row:3;text-align:right;align-self:end}
+}
+#intro{position:fixed;inset:0;z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;pointer-events:none;background:rgb(2,4,6)}
+#introTxt{margin:0;font-size:clamp(20px,5vw,40px);font-weight:300;letter-spacing:.08em;opacity:0;transition:opacity .6s;max-width:20em;text-shadow:0 2px 20px #000}
+#introTxt.on{opacity:1}
+#introTitle{position:absolute;bottom:20%;margin:0;font-size:clamp(28px,8vw,72px);letter-spacing:.28em;font-weight:700;opacity:0;transform:scale(1.06);transition:opacity 1.2s,transform 1.6s;text-shadow:0 0 30px rgba(255,107,44,.6)}
+#introTitle.on{opacity:1;transform:none}
+#introYear{position:absolute;bottom:30%;margin:0;font-size:clamp(56px,16vw,150px);font-weight:200;letter-spacing:.08em;opacity:0;transition:opacity .4s;font-variant-numeric:tabular-nums;text-shadow:0 0 40px rgba(95,216,255,.7)}
+#introYear.on{opacity:.95}
+#introSub{position:absolute;bottom:calc(20% - 36px);margin:0;letter-spacing:.35em;font-size:12px;text-transform:uppercase;color:var(--mut);opacity:0;transition:opacity 1.4s .5s}
+#introSub.on{opacity:1}
+#introSkip{position:absolute;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));pointer-events:auto}
+#intro.out{opacity:0;transition:opacity .9s}
+body.intro .ui,body.intro #joy{visibility:hidden}
+.panel{max-height:calc(100dvh - 120px);overflow-y:auto}
+.expl{margin:8px 0 0;font-size:13px;line-height:1.4;color:#cfd9d3}.expl[hidden]{display:none}
+.dateRow input{flex:1;min-width:0;height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);padding:0 12px;font-size:14px;font-family:inherit}
+#dateMsg{font-size:11px;color:#ff9b7a;margin:4px 0 0}#dateMsg:empty{display:none}
+#gridMap{display:block;width:100%;height:auto;margin-top:10px;border-radius:8px;background:#0a1410;cursor:pointer}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip2{min-height:30px;padding:0 10px;font-size:11px}
+.chip2[aria-pressed=true]{background:var(--cc,#3a463e);color:#0b0f0c;border-color:transparent;box-shadow:none}
+.btn.corr{background:#5fd8ff;color:#04141a;border-color:#5fd8ff}
+#corr{position:fixed;inset:0;z-index:12;display:none;background:#050708;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top) + 12px) 12px calc(env(safe-area-inset-bottom) + 28px);color:var(--fg)}
+#corr.open{display:block}
+body.intro #corr{display:none}
+.cx{max-width:860px;margin:0 auto}
+.cx-top{display:flex;align-items:flex-start;gap:10px;justify-content:space-between}
+.cx-k{margin:0;font-size:10px;letter-spacing:.24em;text-transform:uppercase;color:var(--mut)}
+.cx h2{margin:4px 0 0;font-size:clamp(20px,4.6vw,30px);letter-spacing:-.03em;line-height:1.1}
+.cx-sub{margin:4px 0 0;font-size:13px;color:var(--mut);line-height:1.4}
+.cx-close{flex:none;width:44px;padding:0;font-size:18px;border-radius:12px}
+.cx-arts{display:grid;grid-template-columns:1fr;gap:10px;margin-top:14px;align-items:stretch}
+@media(min-width:720px){.cx-arts{grid-template-columns:1fr 44px 1fr}}
+.ac{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px;min-width:0}
+.ac-h{display:flex;align-items:center;gap:8px;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:800}
+.lt{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:8px;font-weight:900;font-size:13px;color:#0b0f0c;flex:none;letter-spacing:0}
+.lA{background:#ff6b2c}.lB{background:#5fd8ff}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{flex:1;min-height:36px;border-radius:10px;font-size:11px}
+.cx select,.cx input[type=text],.cx textarea{width:100%;margin-top:8px;border-radius:10px;border:1px solid var(--line);background:var(--panel2);color:var(--fg);padding:10px 12px;font-size:14px;font-family:inherit}
+.cx select{min-height:44px}
+.cx textarea{min-height:110px;resize:vertical;line-height:1.4}
+.ac-btns{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.ac-btns button{flex:1;min-height:36px;border-radius:10px;font-size:11px}
+.ac-x{margin:8px 0 0;font-size:12px;line-height:1.4;color:#cfd9d3}
+.ac-x small{color:var(--mut)}
+.ac-msg{margin:6px 0 0;font-size:11px;color:#ff9b7a}.ac-msg:empty{display:none}
+.swap{align-self:center;justify-self:center;width:44px;padding:0;font-size:18px;border-radius:12px}
+.sugg{margin-top:10px;border:1px dashed var(--line);border-radius:14px;padding:10px 12px}
+.sugg p{margin:0;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:800}
+.sugg ul{list-style:none;margin:8px 0 0;padding:0;display:grid;grid-template-columns:minmax(0,1fr);gap:6px}.sugg li{min-width:0}
+.sugg li button{width:100%;text-align:left;border-radius:10px;min-height:40px;padding:6px 10px;font-weight:600;font-size:12px;letter-spacing:0;display:flex;gap:8px;align-items:center}
+.sugg .sc{flex:none;min-width:34px;text-align:center;font-weight:900;color:#5fd8ff}
+.sugg .st{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sugg .sf{flex:none;font-size:10px;color:var(--mut);text-transform:uppercase;letter-spacing:.08em}
+.cv{display:flex;gap:12px;align-items:center;margin-top:12px;padding:12px;border-radius:14px;border:1px solid var(--line);background:linear-gradient(90deg,rgba(255,107,44,.14),rgba(95,216,255,.12))}
+.cv-s{flex:none;text-align:center;min-width:64px}
+.cv-s b{display:block;font-size:30px;line-height:1;font-weight:850}
+.cv-s span{font-size:10px;color:var(--mut);letter-spacing:.1em}
+.cv p{margin:0}
+.cv-f{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mut);font-weight:800}
+.cv-t{margin-top:3px!important;font-size:14px;line-height:1.35}
+.tabs{position:sticky;top:-12px;z-index:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:10px 0 8px;margin-top:6px;background:#050708}
+.tabs button{flex:none;min-height:38px;border-radius:10px;font-size:11px;padding:0 12px}
+.pane{padding-top:4px}
+.pane h3{margin:14px 0 6px;font-size:13px;letter-spacing:.14em;text-transform:uppercase;color:var(--mut)}
+.pane p.lead{margin:6px 0 10px;font-size:13px;line-height:1.45;color:#cfd9d3}
+.two{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:720px){.two{grid-template-columns:1fr 1fr}}
+.card{border:1px solid var(--line);border-radius:14px;background:var(--panel);padding:12px;min-width:0}
+.card.a{border-top:3px solid #ff6b2c}.card.b{border-top:3px solid #5fd8ff}
+.ct{margin:0 0 8px;font-weight:750;font-size:14px;line-height:1.3;display:flex;gap:8px;align-items:flex-start}
+.ct span:last-child{min-width:0}
+.w5{display:grid;grid-template-columns:78px 1fr;gap:6px 10px;margin:0;font-size:13px;line-height:1.35}
+.w5 dt{color:var(--mut);font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;padding-top:2px}
+.w5 dd{margin:0;min-width:0}
+.pill{display:inline-block;margin:0 4px 4px 0;padding:2px 8px;border-radius:999px;background:var(--panel2);border:1px solid var(--line);font-size:11px;line-height:1.5}
+.pill.on{border-color:#ffc857;color:#ffe2a0}
+.pill.q{border-style:dashed;color:var(--mut)}
+.sents{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:6px}
+.sents li{padding:8px 10px;border-radius:10px;background:var(--panel2);font-size:13px;line-height:1.4;border-left:3px solid #5c6a62}
+.sents li.cause{border-left-color:#ff8a4c}.sents li.indice{border-left-color:#ffc857}
+.tg2{display:inline-block;margin-right:6px;padding:1px 6px;border-radius:6px;font-size:9px;font-weight:900;letter-spacing:.1em;text-transform:uppercase;vertical-align:1px;background:#33413a;color:#cfd9d3}
+.tg2.cause{background:#ff8a4c;color:#1a0b03}.tg2.indice{background:#ffc857;color:#1c1403}.tg2.pos{background:transparent;border:1px solid var(--line);color:var(--mut)}
+mark{background:rgba(255,138,76,.28);color:#fff;border-radius:3px;padding:0 2px}
+mark.indice{background:rgba(255,200,87,.25)}
+.legend{display:flex;flex-wrap:wrap;gap:10px;font-size:11px;color:var(--mut);margin-top:6px}
+.tbl{width:100%;border-collapse:collapse;font-size:12px}
+.tbl th,.tbl td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:top}
+.tbl th{font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--mut)}
+.role{display:inline-block;padding:2px 8px;border-radius:999px;font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.role.levier{background:#ff8a4c;color:#1a0b03}.role.contexte{background:#3c5a4a;color:#e6f2ea}.role.absent{background:transparent;color:#55625b;border:1px solid var(--line)}
+.ws{display:block;margin-top:4px;color:var(--mut);font-size:11px}
+.hb{display:grid;gap:8px}
+.hr{display:grid;grid-template-columns:1fr auto;gap:2px 8px;font-size:12px}
+.hr .bar2{grid-column:1/-1;height:8px;border-radius:4px;background:var(--panel2);overflow:hidden}
+.hr .bar2 i{display:block;height:100%;border-radius:4px}
+.hr .meta{grid-column:1/-1;font-size:10px;color:var(--mut)}
+.rk{font-size:10px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+.rk.principal{color:#ffb38a}.rk.secondaire{color:#ffe2a0}.rk.périphérique{color:#8fa097}.rk.absent{color:#55625b}
+.schema{display:grid;grid-template-columns:1fr;gap:8px;align-items:stretch}
+@media(min-width:720px){.schema{grid-template-columns:1fr 150px 1fr}}
+.arrow{display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;font-size:11px;color:var(--mut);padding:6px}
+.arrow b{font-size:22px;color:#fff;line-height:1}
+.track{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;margin-top:6px}
+.track div{position:relative;padding:22px 2px 6px;border-radius:8px;background:var(--panel2);text-align:center;font-size:10px;line-height:1.2;color:var(--mut);min-width:0;overflow-wrap:anywhere}
+.track div.hit{color:#fff;background:#24322b}
+.track .dots{position:absolute;top:5px;left:0;right:0;display:flex;justify-content:center;gap:3px}
+.track .dots i{width:14px;height:14px;border-radius:50%;font-style:normal;font-size:9px;font-weight:900;color:#0b0f0c;line-height:14px}
+.opts{display:grid;gap:6px}
+.opt{padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-size:13px;line-height:1.35;opacity:.45}
+.opt.on{opacity:1;border-color:#5fd8ff;background:#10222a}
+.opt b{display:block;font-size:12px;letter-spacing:.04em}
+.chk{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.chk li{display:grid;grid-template-columns:28px 1fr;gap:8px;padding:10px;border-radius:10px;background:var(--panel);border:1px solid var(--line);font-size:13px;line-height:1.35}
+.chk .ic{width:24px;height:24px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:13px}
+.ic.ok{background:#7ce38b;color:#06210c}.ic.ko{background:#4a2a24;color:#ff9b7a}.ic.na{background:#33413a;color:#cfd9d3}
+.chk small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.lv{display:grid;gap:8px}
+.lvi{padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:var(--panel)}
+.lvi .lh{display:flex;justify-content:space-between;gap:8px;font-size:12px;font-weight:800}
+.lvi .lh span:last-child{color:#5fd8ff}
+.lvi p{margin:6px 0 0;font-size:13px;line-height:1.4;color:#cfd9d3}
+.alert{margin-top:10px;padding:12px;border-radius:12px;border:1px solid #ffc857;background:rgba(255,200,87,.08);font-size:13px;line-height:1.4}
+.fams{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.fam{padding:10px;border-radius:12px;border:1px solid var(--line);background:var(--panel);opacity:.4;font-size:12px;line-height:1.35}
+.fam.on{opacity:1;border-color:#5fd8ff;background:#10222a}
+.fam.top{border-color:#ff6b2c;background:#2a160c}
+.fam b{display:block;font-size:13px;margin-bottom:2px}
+.types{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.types li{padding:8px 10px;border-radius:10px;border:1px solid var(--line);font-size:12px;line-height:1.35;opacity:.45}
+.types li.on{opacity:1;background:var(--panel)}
+.types li b{font-size:12px}
+.quote{margin:12px 0 0;padding:12px 14px;border-left:3px solid #ff6b2c;background:var(--panel);border-radius:0 12px 12px 0;font-size:14px;line-height:1.45}
+.mth p,.mth li{font-size:13px;line-height:1.5;color:#cfd9d3}
+.mth ol,.mth ul{padding-left:20px;margin:6px 0}
+.note2{margin-top:12px;font-size:11px;color:var(--mut);line-height:1.4}
+.row2{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.row2 button{border-radius:10px;min-height:40px}
+</style>
+</head>
+<body>
+<div id="status">Chargement de la maquette…</div>
+<div id="intro"><p id="introTxt"></p><p id="introYear"></p><h2 id="introTitle">CYLINDRE HABITÉ</h2><p id="introSub">2000 – 2026 · 9 862 jours</p><button id="introSkip" type="button">PASSER ›</button></div>
+<main class="ui">
+ <header class="head" id="head">
+  <div class="kicker">Maquette 3D · 2000–2026 · 1 tige = 1 jour</div>
+  <h1>Cylindre habité</h1>
+  <p class="sub">Chaque anneau est une année, chaque secteur un mois, chaque tige un jour.</p>
+ </header>
+ <div class="spacer"></div>
+ <aside class="panel" id="panel">
+  <div class="top"><p class="tag" id="tag"></p><span class="chip" id="cat"></span><button class="tg" id="tg" type="button" aria-expanded="false">▾</button></div>
+  <p class="event" id="event" aria-live="polite" aria-atomic="true"></p>
+  <p class="date" id="date"></p>
+  <p class="expl" id="expl" hidden></p>
+  <div class="bar" aria-hidden="true"><i id="prog"></i></div>
+  <p class="note" id="note"></p>
+  <div class="fold">
+  <div class="row">
+   <button class="sq" id="prevY" type="button" aria-label="Année précédente">‹</button>
+   <input id="yrRange" type="range" min="2000" max="2026" step="1" aria-label="Année">
+   <span class="yv" id="yv"></span>
+   <button class="sq" id="nextY" type="button" aria-label="Année suivante">›</button>
+  </div>
+  <div class="row nav">
+   <button id="prev" type="button" aria-label="Jour précédent">‹ JOUR</button>
+   <button id="next" type="button" aria-label="Jour suivant">JOUR ›</button>
+  </div>
+  <div class="months" id="months" role="group" aria-label="Mois"></div>
+  <div class="row dateRow"><input id="dateIn" type="text" placeholder="aller au 14 juillet 2025" aria-label="Aller à une date" autocomplete="off"><button class="sq" id="dateGo" type="button" aria-label="Aller à cette date">OK</button></div>
+  <p id="dateMsg" aria-live="polite"></p>
+  <canvas id="gridMap" width="270" height="172" aria-label="Plan année par mois : touchez pour sauter à un mois"></canvas>
+  <div class="chips" id="chips" role="group" aria-label="Filtrer l’actualité 2025"></div>
+  <div class="row nav"><button id="newsPrev" type="button">‹ ACTU</button><button id="newsNext" type="button">ACTU ›</button></div>
+  </div>
+ </aside>
+ <nav class="actions" id="actions">
+  <button class="btn primary" id="light" type="button">ALLUMER</button>
+  <button class="btn news" id="y25" type="button">ACTUS 2025</button>
+  <button class="btn corr" id="corrBtn" type="button" aria-haspopup="dialog">CORRÉLER</button>
+  <button id="vFp" type="button" aria-pressed="true">INTÉRIEUR</button>
+  <button id="vWalk" type="button" aria-pressed="false">3E PERSONNE</button>
+  <button id="vInside" type="button" aria-pressed="false">LECTURE</button>
+  <button id="vOuter" type="button" aria-pressed="false">EXTÉRIEUR</button>
+  <button id="vDrone" type="button" aria-pressed="true">💧 DRONE</button>
+  <button id="vMech" type="button" aria-pressed="false">⚙ FERMÉ</button>
+  <button id="vSnd" type="button" aria-pressed="true">🔊 SON</button>
+  <button class="sq2" id="rotL" type="button" aria-label="Rotation lente antihoraire" aria-pressed="false">↺</button>
+  <button class="sq2" id="rotP" type="button" aria-label="Pause de la rotation">⏸</button>
+  <button class="sq2" id="rotR" type="button" aria-label="Rotation lente horaire" aria-pressed="false">↻</button>
+  <button id="speed" type="button" aria-label="Vitesse de rotation">VITESSE 1/3</button>
+  <button id="center" type="button">CENTRER</button>
+  <p class="state" id="state"></p>
+ </nav>
+ <p class="hint">Marche : ZQSD ou flèches (Maj = courir) · glisser : regarder autour (haut/bas en vue intérieure)<br>Lecture : vue fixe · Extérieur : glisser, pincer<br>PgHaut/PgBas : année · CORRÉLER : comparer deux articles</p>
+</main>
+<section id="corr" role="dialog" aria-modal="true" aria-labelledby="corrTitle" aria-hidden="true"></section>
+<div id="joy" aria-hidden="true"><i></i></div>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+<script type="module">
+const status = document.getElementById('status');
+const fail = m => { status.classList.remove('hide'); status.textContent = m; };
+try {
+  const THREE = await import('three');
+  const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
+  init(THREE, OrbitControls);
+} catch (e) {
+  console.error(e);
+  fail("Impossible de charger Three.js (connexion requise) ou d'initialiser WebGL : " + (e && e.message ? e.message : e));
+}
+
+function init(THREE, OrbitControls) {
+  const L = 40, R = 6.2, SEG = 160;
+  const small = innerWidth < 760;
+  let seed = 20260;
+  const rnd = () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  let renderer;
+  try {
+    renderer = new THREE.WebGLRenderer({ antialias: true });
+  } catch (e) { fail("WebGL n'est pas disponible sur cet appareil."); return; }
+  renderer.setPixelRatio(Math.min(devicePixelRatio, small ? 1.5 : 1.7));
+  renderer.setSize(innerWidth, innerHeight);
+  renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.05;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  renderer.domElement.setAttribute('aria-label', 'Maquette 3D interactive : calendrier de 2000 à 2026 enroulé à l’intérieur d’un grand cylindre. Utilisez les boutons pour naviguer.');
+  renderer.domElement.setAttribute('role', 'img');
+  document.body.prepend(renderer.domElement);
+  renderer.domElement.addEventListener('webglcontextlost', e => { e.preventDefault(); fail('Contexte WebGL perdu. Rechargez la page.'); });
+
+  const scene = new THREE.Scene();
+  scene.background = new THREE.Color(0x07090b);
+  const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 400);
+
+  const bands = []; let shellMesh, sunLight;
+
+  function makeFieldTexture() {
+    const W = 2048, H = 1024, c = document.createElement('canvas');
+    c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = '#4f8a2c'; g.fillRect(0, 0, W, H);
+    const greens = ['#5c9a30', '#6fae36', '#4a8226', '#7dba44', '#3f7424', '#8ac24e', '#67a83a', '#a9c557'];
+    for (let i = 0; i < 900; i++) {
+      const sz = 70, w = sz * (0.5 + rnd()), h = sz * (0.5 + rnd());
+      const x = rnd() * W, y = rnd() * H;
+      g.fillStyle = greens[(rnd() * greens.length) | 0]; g.fillRect(x, y, w, h);
+      g.strokeStyle = 'rgba(30,50,20,.45)'; g.lineWidth = 1.5; g.strokeRect(x, y, w, h);
+      g.strokeStyle = 'rgba(0,0,0,.08)'; g.lineWidth = 1;
+      for (let k = 4; k < w; k += 5) { g.beginPath(); g.moveTo(x + k, y); g.lineTo(x + k, y + h); g.stroke(); }
+    }
+    g.strokeStyle = '#b9b49a'; g.lineWidth = 2;
+    for (let i = 0; i < 0; i++) { g.beginPath(); const y = rnd() * H; g.moveTo(0, y); g.lineTo(W, y + (rnd() - .5) * 60); g.stroke(); }
+    for (let i = 0; i < 0; i++) { g.beginPath(); const x = rnd() * W; g.moveTo(x, 0); g.lineTo(x + (rnd() - .5) * 40, H); g.stroke(); }
+    bands.forEach(([z, w]) => {
+      const y = (z / L + 0.5) * H, h = w / L * H;
+      g.fillStyle = '#6b7478'; g.fillRect(0, y - h / 2, W, h);
+      g.fillStyle = '#8d979b'; g.fillRect(0, y - h * 0.12, W, h * 0.24);
+      g.strokeStyle = '#2d3336'; g.lineWidth = 1;
+      for (let x = 0; x < W; x += 8) { g.beginPath(); g.moveTo(x, y - h * .3); g.lineTo(x, y + h * .3); g.stroke(); }
+    });
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping;
+    return t;
+  }
+
+  const subject = new THREE.Group();
+  scene.add(subject);
+
+  function buildShell() {
+    const geo = new THREE.CylinderGeometry(R, R, L, SEG, 1, true);
+    geo.rotateX(Math.PI / 2);
+    const shell = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.75, metalness: 0.1, emissive: 0xffffff, emissiveIntensity: .35, side: THREE.BackSide })); shellMesh = shell;
+    shell.receiveShadow = true;
+    subject.add(shell);
+    /* coque extérieure désormais OPAQUE */
+    const outer = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0x2a3138, roughness: .55, metalness: .45 }));
+    outer.scale.set(1.012, 1.012, 1);
+    subject.add(outer);
+  }
+
+  function buildRings() {
+    const mat = new THREE.MeshStandardMaterial({ color: 0x8396a6, roughness: 0.38, metalness: 0.45, side: THREE.DoubleSide });
+    [-L / 2, L / 2].forEach((z, i) => {
+      const w = i < 2 ? 0.5 : 0.28, r = R - (i < 2 ? 0.02 : 0.32);
+      const g = new THREE.CylinderGeometry(r, r, w, SEG, 1, true); g.rotateX(Math.PI / 2);
+      const m = new THREE.Mesh(g, mat); m.position.z = z; m.castShadow = true; m.receiveShadow = true; subject.add(m);
+    });
+  }
+
+  function surfaceMatrix(d, a, z, h, w, len) {
+    d.position.set((R - h / 2) * Math.cos(a), (R - h / 2) * Math.sin(a), z);
+    d.rotation.set(0, 0, a); d.scale.set(h, w, len); d.updateMatrix(); return d.matrix;
+  }
+
+  function buildBuildings() {
+    const palette = [0xdfe5e8, 0xc9d1d6, 0xf1f3f2, 0x9fb0bb, 0xb8c2c7, 0x7f8d95].map(c => new THREE.Color(c));
+    const n = 1400;
+    const mesh = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: 0.55, metalness: 0.15 }), n);
+    mesh.castShadow = true; mesh.receiveShadow = true;
+    const d = new THREE.Object3D();
+    for (let i = 0; i < n; i++) {
+      const b = bands[(rnd() * bands.length) | 0];
+      const z = b[0] + (rnd() - .5) * b[1] * 0.9;
+      const a = rnd() * Math.PI * 2;
+      const h = 0.06 + rnd() * 0.16, w = 0.08 + rnd() * 0.22, len = 0.08 + rnd() * 0.3;
+      mesh.setMatrixAt(i, surfaceMatrix(d, a, z, h, w, len));
+      mesh.setColorAt(i, palette[(rnd() * palette.length) | 0]);
+    }
+    subject.add(mesh);
+    const nl = 90;
+    const lg = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ color: 0xf4f6f6, roughness: 0.5 }), nl);
+    lg.castShadow = true; lg.receiveShadow = true;
+    for (let i = 0; i < nl; i++) {
+      const b = bands[(rnd() * bands.length) | 0];
+      lg.setMatrixAt(i, surfaceMatrix(d, rnd() * Math.PI * 2, b[0] + (rnd() - .5) * b[1], 0.1, 0.5 + rnd() * 0.5, 0.2 + rnd() * 0.15));
+    }
+    subject.add(lg);
+  }
+
+  function buildTrees() {
+    const n = 1100;
+    const mesh = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1, 1), new THREE.MeshStandardMaterial({ roughness: 0.9, flatShading: true }), n);
+    mesh.castShadow = true;
+    const d = new THREE.Object3D(), col = new THREE.Color();
+    for (let i = 0; i < n; i++) {
+      const a = rnd() * Math.PI * 2, z = (rnd() - .5) * (L - 1);
+      const s = 0.05 + rnd() * 0.09;
+      d.position.set((R - s * 0.9) * Math.cos(a), (R - s * 0.9) * Math.sin(a), z);
+      d.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3); d.scale.set(s, s * (0.9 + rnd() * .4), s); d.updateMatrix();
+      mesh.setMatrixAt(i, d.matrix);
+      mesh.setColorAt(i, col.setHSL(0.27 + rnd() * 0.06, 0.55, 0.14 + rnd() * 0.1));
+    }
+    subject.add(mesh);
+  }
+
+  function buildLights() {
+    scene.add(new THREE.HemisphereLight(0xcfe4ff, 0x2a4a22, 0.55));
+    const sun = new THREE.DirectionalLight(0xfff1d6, 3.2);
+    sun.position.set(-9, 12, 26);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(small ? 1024 : 2048, small ? 1024 : 2048);
+    const sc = sun.shadow.camera; sc.left = -24; sc.right = 24; sc.top = 24; sc.bottom = -24; sc.near = 1; sc.far = 120;
+    sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03;
+    scene.add(sun); sunLight = sun;
+    const glow = new THREE.PointLight(0xbfe0ff, 40, 30, 1.6);
+    glow.position.set(0, 0, -L / 2 - 2); scene.add(glow);
+  }
+
+  /* ---------- Terre (redessinée : les textures externes sont bloquées sur une page publiée) ---------- */
+  const CONT = ['-168,66 -162,70 -156,71 -141,70 -128,70 -115,68 -95,72 -85,69 -82,66 -90,64 -94,59 -92,57 -82,55 -79,52 -79,57 -77,62 -70,61 -64,60 -61,56 -56,52 -60,47 -66,45 -70,43 -70,41 -74,40 -76,35 -81,31 -80,26 -82,27 -84,30 -89,30 -94,29 -97,27 -97,22 -96,19 -91,19 -90,21 -87,21 -88,16 -84,15 -83,10 -80,9 -77,8 -80,7 -84,9 -86,12 -92,14 -97,16 -105,20 -106,23 -110,27 -113,31 -117,33 -121,35 -124,40 -124,46 -123,49 -128,51 -132,55 -138,59 -146,61 -152,59 -158,57 -165,55 -160,59 -164,62 -166,64',
+    '-77,8 -72,12 -65,10 -60,8 -52,5 -50,0 -44,-2 -35,-5 -35,-9 -39,-14 -41,-22 -48,-26 -53,-34 -58,-38 -62,-39 -65,-42 -66,-47 -69,-51 -68,-55 -72,-54 -75,-48 -73,-40 -71,-30 -70,-18 -76,-14 -81,-6 -80,-2 -78,2',
+    '-17,21 -13,28 -9,32 -6,36 10,37 11,33 20,31 25,32 32,31 34,28 38,21 43,12 51,12 48,5 41,-2 40,-10 35,-20 33,-26 27,-34 20,-35 18,-32 12,-17 13,-9 9,-1 9,4 5,6 -4,5 -8,4 -13,8 -17,13',
+    '-9,43 -2,43.5 -1,46 -4.5,48.5 1,50 4,51.5 8,54 8,58 5,59 5,62 10,64 15,68 20,70 28,71 34,69.5 41,67 34,66 40,64.5 44,66 53,68 60,68.5 68,69 73,71 80,72.5 87,75 100,77 112,74 128,73 140,72 160,69.5 170,69.5 180,68.5 180,65 172,64.5 166,60 163,58 160,54 156.5,51 155.5,57 150,59 143,59 138,55 141,52 140,48 135,43.5 130,42.5 129.5,37 126.5,34.5 126,37.5 125,39.5 121.5,39.5 121,37.5 119,37 122.5,31 121.5,28 117,23.5 110.5,21 108,18 109,12 105,9 100.5,13 100,8 103.5,1.5 100,4.5 98.5,9 98.5,16 94,17 91.5,22 87,21 80,15.5 78,8 73.5,16 72.5,21 67,24.5 62,25 57,26.5 56,24.5 52,25 50,30 48,29.5 50.5,24.5 55.5,24.5 57,22 59,22 55,17 52,16 44,12.5 42.5,16 39,21.5 35,28 34.5,31 35.5,36 30,36.5 27,37 24,38 22,36.5 21,39 19,42 13.5,45.5 12.5,44 16,41.5 18.5,40 16,38 15.7,40 12.5,41.5 10,44 8,44 3.5,43.2 3,42 0,39.5 -0.5,38 -2.5,36.5 -5.5,36 -9,37',
+    '113,-22 114,-26 115,-34 118,-35 124,-33 131,-31.5 135,-34.5 138,-35 140,-38 146,-39 150,-37 153,-31 153,-25 146,-19 142,-11 141,-17 136,-15 130,-12 126,-14 122,-18 116,-20.5',
+    '-73,78 -60,82 -30,83.5 -18,80 -20,72 -24,69 -40,65 -43,60 -50,63 -54,68 -58,75',
+    '-180,-72 -150,-76 -120,-74 -90,-72 -60,-65 -58,-63 -45,-70 -20,-72 0,-70 30,-68 60,-67 90,-66 120,-66 150,-69 180,-72 180,-90 -180,-90',
+    '-5,50 1.5,51 1.5,53 -2,56 -3,58.5 -6,57 -5,55 -3,54 -4.5,52', '-10,52 -6,52 -6,55 -8,55',
+    '130,31 132,34 135,34.5 140,36 141,41 142,45 144,43 141,39 140,35 136,33.5 131,31',
+    '95,5.5 98,4 104,-2 106,-6 101,-3 96,2', '109,1 111,-3 116,-4 118,1 117,7 113,3', '105,-6.5 114,-7 114,-8.5 106,-7.5',
+    '131,-1 138,-2 147,-6 150,-10 142,-9.5 138,-8 134,-4', '44,-25 47,-25 50,-15 49,-12 46,-15.5 43,-22',
+    '172,-35 175,-37 178,-38 174,-41 172,-40.5', '172,-41 174,-41.5 171,-46 167,-46 170,-43',
+    '-24,65 -14,66 -14,64 -22,63.5', '-85,22 -80,23 -74,20 -78,20', '120,18 122,18 124,12 126,7 122,7 121,13'
+  ].map(t => t.split(' ').map(q => q.split(',').map(Number)));
+  function makeEarthTex() {
+    const W = 2048, H = 1024, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    const X = lon => (lon + 180) / 360 * W, Y = lat => (90 - lat) / 180 * H;
+    const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#12407c'); gr.addColorStop(.5, '#0a3270'); gr.addColorStop(1, '#12407c'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    const path = new Path2D();
+    CONT.forEach(poly => { poly.forEach((q, i) => i ? path.lineTo(X(q[0]), Y(q[1])) : path.moveTo(X(q[0]), Y(q[1]))); path.closePath(); });
+    g.lineJoin = 'round'; g.strokeStyle = 'rgba(90,190,220,.55)'; g.lineWidth = 9; g.stroke(path);
+    g.fillStyle = '#3d7c3b'; g.fill(path);
+    g.save(); g.clip(path);
+    let sd = 7; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 5000; i++) {
+      const x = rn() * W, y = rn() * H, lat = 90 - y / H * 180, al = Math.abs(lat); let col;
+      if (al > 62) col = rn() < .5 ? '#cfd8d6' : '#6d8a63'; else if (al > 44) col = rn() < .5 ? '#4b7340' : '#2f5e34'; else if (al > 15 && al < 34) col = rn() < .6 ? '#c2a468' : '#8f9a52'; else col = rn() < .6 ? '#2b6b30' : '#4d8a3a';
+      g.fillStyle = col; g.globalAlpha = .45; g.beginPath(); g.ellipse(x, y, 6 + rn() * 22, 3 + rn() * 9, rn() * 3, 0, 6.283); g.fill();
+    }
+    g.restore(); g.globalAlpha = 1;
+    const ice = g.createLinearGradient(0, 0, 0, H * .09); ice.addColorStop(0, 'rgba(240,248,252,.95)'); ice.addColorStop(1, 'rgba(240,248,252,0)'); g.fillStyle = ice; g.fillRect(0, 0, W, H * .09);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+  }
+  function makeCloudTex() {
+    const W = 1024, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+    g.fillStyle = '#000'; g.fillRect(0, 0, W, H); let sd = 11; const rn = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
+    g.fillStyle = '#fff';
+    for (let i = 0; i < 320; i++) { g.globalAlpha = .1 + rn() * .22; g.beginPath(); g.ellipse(rn() * W, rn() * H, 12 + rn() * 60, 4 + rn() * 14, rn() * 3, 0, 6.283); g.fill(); }
+    return new THREE.CanvasTexture(c);
+  }
+  const earth = new THREE.Group(), SUN_E = new THREE.Vector3(-.35, .3, -.88).normalize();
+  const EV = 'varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vUv=uv; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.0); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }';
+  const eMesh = new THREE.Mesh(new THREE.SphereGeometry(55, 64, 48), new THREE.ShaderMaterial({ uniforms: { map: { value: makeEarthTex() }, uSun: { value: SUN_E } }, vertexShader: EV,
+    fragmentShader: 'uniform sampler2D map; uniform vec3 uSun; varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ vec3 N=normalize(vN); vec3 V=normalize(cameraPosition-vW); float d=max(dot(N,uSun),0.0); vec3 c=texture2D(map,vUv).rgb; float rim=pow(1.0-max(dot(N,V),0.0),3.0); vec3 col=c*(0.10+1.05*d)+vec3(0.25,0.55,1.0)*rim*(0.25+0.9*d); gl_FragColor=vec4(col,1.0);\n#include <tonemapping_fragment>\n #include <colorspace_fragment>\n }' }));
+  const cMesh = new THREE.Mesh(new THREE.SphereGeometry(55.9, 64, 48), new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { map: { value: makeCloudTex() }, uSun: { value: SUN_E } }, vertexShader: EV,
+    fragmentShader: 'uniform sampler2D map; uniform vec3 uSun; varying vec2 vUv; varying vec3 vN; varying vec3 vW; void main(){ float a=texture2D(map,vUv).r; float d=max(dot(normalize(vN),uSun),0.0); gl_FragColor=vec4(vec3(1.0)*(0.08+1.0*d),a*0.75);\n#include <tonemapping_fragment>\n #include <colorspace_fragment>\n }' }));
+  const aMesh = new THREE.Mesh(new THREE.SphereGeometry(58.6, 48, 32), new THREE.ShaderMaterial({ transparent: true, blending: THREE.AdditiveBlending, side: THREE.BackSide, depthWrite: false, uniforms: { glowColor: { value: new THREE.Color('#3e9cff') } },
+    vertexShader: 'varying vec3 vNormal; varying vec3 vViewPosition; void main(){ vNormal=normalize(normalMatrix*normal); vec4 mv=modelViewMatrix*vec4(position,1.0); vViewPosition=-mv.xyz; gl_Position=projectionMatrix*mv; }',
+    fragmentShader: 'uniform vec3 glowColor; varying vec3 vNormal; varying vec3 vViewPosition; void main(){ float i=pow(max(0.72-dot(vNormal,normalize(vViewPosition)),0.0),3.0); gl_FragColor=vec4(glowColor,i*0.9); }' }));
+  earth.add(eMesh, cMesh, aMesh); earth.position.set(55, -5, 115); scene.add(earth);
+  function updateEarth(dt) { eMesh.rotation.y += dt * .012; cMesh.rotation.y += dt * .016; }
+
+  /* ---------- Grand mécanisme d’ouverture : deux portes en pétales + vérins hydrauliques ---------- */
+  const mech = { open: 0, target: 0, spd: .3, petals: [], pistons: [] };
+  const UY = new THREE.Vector3(0, 1, 0), mD = new THREE.Vector3(), mA = new THREE.Vector3(), mB = new THREE.Vector3(), mYr = new THREE.Vector3();
+  function setCyl(m, a, b, f0, f1) { mD.subVectors(b, a); const len = mD.length(); m.position.copy(a).addScaledVector(mD, (f0 + f1) / 2); m.scale.set(1, Math.max(.001, len * (f1 - f0)), 1); m.quaternion.setFromUnitVectors(UY, mD.normalize()); }
+  function buildMech() {
+    const metal = new THREE.MeshStandardMaterial({ color: 0x5e7385, roughness: .35, metalness: .75, side: THREE.DoubleSide });
+    const dark = new THREE.MeshStandardMaterial({ color: 0x20272e, roughness: .5, metalness: .6 });
+    const steel = new THREE.MeshStandardMaterial({ color: 0xc3ccd6, roughness: .3, metalness: .85 });
+    const accent = new THREE.MeshStandardMaterial({ color: 0xff6b2c, roughness: .45, metalness: .3, emissive: 0x5a2008 });
+    const N = 12, wHalf = R * Math.tan(Math.PI / N) * 1.04, Ro = R + .95;
+    const shape = new THREE.Shape(); shape.moveTo(-wHalf, 0); shape.lineTo(wHalf, 0); shape.lineTo(0, R * 1.02); shape.closePath();
+    const pGeo = new THREE.ShapeGeometry(shape), ribGeo = new THREE.BoxGeometry(.09, R * .9, .06), lampGeo = new THREE.BoxGeometry(.34, .14, .07);
+    const cylG = new THREE.CylinderGeometry(1, 1, 1, 10);
+    [-1, 1].forEach(sign => {
+      const zE = sign * L / 2, zO = zE + sign * 1.3;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(R + .05, .26, 12, 96), steel); rim.position.z = zE; rim.castShadow = true; subject.add(rim);
+      const out = new THREE.Mesh(new THREE.TorusGeometry(Ro, .18, 10, 96), dark); out.position.z = zO; out.castShadow = true; subject.add(out);
+      for (let i = 0; i < N; i++) {
+        const th = (i + .5) * 2 * Math.PI / N, c = Math.cos(th), s = Math.sin(th);
+        const st = new THREE.Mesh(cylG, dark); st.scale.set(.1, 1, .1); setCyl(st, mA.set((R + .05) * c, (R + .05) * s, zE), mB.set(Ro * c, Ro * s, zO), 0, 1); st.scale.x = .1; st.scale.z = .1; subject.add(st);
+      }
+      for (let i = 0; i < N; i++) {
+        const th = i * 2 * Math.PI / N, c = Math.cos(th), s = Math.sin(th);
+        const g = new THREE.Group(); g.position.set(R * c, R * s, zE);
+        const Xv = new THREE.Vector3(-s * sign, c * sign, 0), Yv = new THREE.Vector3(-c, -s, 0), Zv = new THREE.Vector3(0, 0, sign);
+        g.quaternion.setFromRotationMatrix(new THREE.Matrix4().makeBasis(Xv, Yv, Zv));
+        const hinge = new THREE.Group(); g.add(hinge);
+        const petal = new THREE.Mesh(pGeo, metal); petal.castShadow = true; hinge.add(petal);
+        const rib = new THREE.Mesh(ribGeo, dark); rib.position.set(0, R * .48, .03); hinge.add(rib);
+        const lamp = new THREE.Mesh(lampGeo, accent); lamp.position.set(0, R * .2, .035); hinge.add(lamp);
+        subject.add(g);
+        const barrel = new THREE.Mesh(cylG, steel), rod = new THREE.Mesh(cylG, dark); barrel.castShadow = true; subject.add(barrel, rod);
+        mech.petals.push({ hinge, i, Pg: new THREE.Vector3(R * c, R * s, zE), Yv, Zv });
+        mech.pistons.push({ barrel, rod, O: new THREE.Vector3(Ro * c, Ro * s, zO) });
+      }
+    });
+    updateMech(0, true);
+  }
+  function updateMech(dt, force) {
+    const smo = x => { x = Math.max(0, Math.min(1, x)); return x * x * (3 - 2 * x); };
+    if (mech.open !== mech.target) { const d = mech.target - mech.open, st = dt * mech.spd; mech.open = Math.abs(d) <= st ? mech.target : mech.open + Math.sign(d) * st; } else if (!force) return;
+    mech.petals.forEach((p, k) => {
+      const phi = smo(mech.open * 1.15 - (p.i % 2) * .15) * 1.75;
+      p.hinge.rotation.x = phi;
+      mYr.copy(p.Yv).multiplyScalar(Math.cos(phi)).addScaledVector(p.Zv, Math.sin(phi)).multiplyScalar(R * .45).add(p.Pg);
+      const pi = mech.pistons[k]; setCyl(pi.barrel, pi.O, mYr, 0, .55); pi.barrel.scale.x = pi.barrel.scale.z = .14;
+      setCyl(pi.rod, pi.O, mYr, .5, 1); pi.rod.scale.x = pi.rod.scale.z = .08;
+    });
+    if (sunLight) sunLight.intensity = 3.2 * (.3 + .7 * smo(mech.open));
+    if (shellMesh) shellMesh.material.emissiveIntensity = .35 * (.45 + .55 * smo(mech.open));
+  }
+
+  buildShell(); buildRings(); buildLights(); buildMech();
+
+  /* ---------- Calendrier 2000–2026 ---------- */
+  const NY = 27, Y0 = 2000, SLOT = L / NY;
+  const NAMES = ['JAN','FÉV','MAR','AVR','MAI','JUN','JUL','AOÛ','SEP','OCT','NOV','DÉC'];
+  const isLeap = y => (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const daysIn = (y, m) => new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const pad = n => String(n).padStart(2, '0');
+  const mulberry = a => () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+
+  let N = 0;
+  for (let y = Y0; y < Y0 + NY; y++) N += isLeap(y) ? 366 : 365;
+  if (N !== 9862) throw new Error('Initialisation incomplète : ' + N + '/9862 jours.');
+  const AA = new Float32Array(N), ZZ = new Float32Array(N), HH = new Float32Array(N);
+  const BK = new Uint8Array(N), YR = new Int16Array(N), MO = new Uint8Array(N), DD = new Uint8Array(N), DY = new Int16Array(N);
+  const monthStart = new Int32Array(NY * 12 + 1), INFO = new Array(N);
+  const now = new Date(), todayU = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  {
+    let idx = 0;
+    for (let yi = 0; yi < NY; yi++) {
+      const year = Y0 + yi, zc = -L / 2 + (yi + .5) * SLOT;
+      for (let m = 0; m < 12; m++) {
+        monthStart[yi * 12 + m] = idx;
+        const dim = daysIn(year, m);
+        for (let d = 1; d <= dim; d++) {
+          const k = d - 1, row = k % 2, col = k >> 1, r2 = mulberry(year * 10000 + m * 100 + d + 77);
+          const frac = (col + .5 + (r2() - .5) * .5) / 16;
+          const u = Date.UTC(year, m, d), dow = new Date(u).getUTCDay();
+          AA[idx] = Math.PI / 2 - m * Math.PI / 6 - (.0403 + frac * .443);
+          ZZ[idx] = zc + (row ? .1656 : -.1656) * SLOT + (r2() - .5) * .05 * SLOT;
+          HH[idx] = .2 + .35 * r2();
+          BK[idx] = u > todayU ? 2 : ((dow === 0 || dow === 6) ? 1 : 0);
+          YR[idx] = year; MO[idx] = m; DD[idx] = d;
+          DY[idx] = Math.round((u - Date.UTC(year, 0, 1)) / 864e5) + 1;
+          idx++;
+        }
+      }
+    }
+    monthStart[NY * 12] = idx;
+    if (idx !== N) throw new Error('Initialisation incohérente : ' + idx + '/' + N + ' jours.');
+  }
+  const dayIndex = (year, m, d) => monthStart[(year - Y0) * 12 + m] + d - 1;
+  if (DD[dayIndex(2000, 1, 29)] !== 29 || DD[dayIndex(2024, 1, 29)] !== 29) throw new Error('Années bissextiles invalides.');
+
+  /* ---------- Champs futuristes : 1 anneau = 1 année, 1 secteur = 1 mois, 1 parcelle = 1 jour ---------- */
+  function makeCalTexture() {
+    const W = 3072, H = 1944, ph = H / NY, TAU = 2 * Math.PI, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), MS = .0403, MW = .443, RH = .3312, laneY = .3375 * ph, laneX = .0806 / TAU * W;
+    g.fillStyle = '#18222b'; g.fillRect(0, 0, W, H);
+    for (let yi = 0; yi < NY; yi++) {
+      const year = Y0 + yi, yTop = H - (yi + 1) * ph, rowY = [yTop + .5 * ph, yTop + (.5 - RH) * ph], rowH = RH * ph;
+      for (let m = 0; m < 12; m++) {
+        const dim = daysIn(year, m), uS = .5 - m / 12;
+        const xs = (((uS - (MS + MW) / TAU) * W) % W + W) % W;
+        g.fillStyle = '#0a1a12'; g.fillRect(xs, yTop + (.5 - RH) * ph, MW / TAU * W, 2 * rowH);
+        for (let d = 1; d <= dim; d++) {
+          const k = d - 1, row = k % 2, col = k >> 1;
+          const s0 = MS + col / 16 * MW, s1 = MS + (col + 1) / 16 * MW;
+          const w = (s1 - s0) / TAU * W, x = ((uS - s1 / TAU) * W % W + W) % W;
+          const u = Date.UTC(year, m, d), dow = new Date(u).getUTCDay(), fut = u > todayU, we = dow === 0 || dow === 6, y = rowY[row];
+          g.fillStyle = fut ? '#16382a' : we ? '#1d8f93' : '#2f9a3c'; g.fillRect(x + 1, y + 1, w - 2, rowH - 2);
+          g.fillStyle = fut ? '#1f4d38' : we ? '#6df0ea' : '#9af26e';
+          g.fillRect(x + w * .3, y + 3, 1.5, rowH - 6); g.fillRect(x + w * .65, y + 3, 1.5, rowH - 6);
+        }
+      }
+    }
+    for (let yi = 0; yi <= NY; yi++) {
+      const yy = H - yi * ph;
+      g.fillStyle = '#2a4a60'; g.fillRect(0, yy - laneY / 2, W, 2); g.fillRect(0, yy + laneY / 2 - 2, W, 2);
+      g.fillStyle = '#3ab8ff'; for (let x = 0; x < W; x += 28) g.fillRect(x, yy - 1.5, 14, 3);
+    }
+    for (let m = 0; m < 12; m++) {
+      const xx = (((.5 - m / 12) * W) % W + W) % W;
+      [0, W, -W].forEach(o => {
+        g.fillStyle = '#2a4a60'; g.fillRect(xx + o - laneX / 2, 0, 2, H); g.fillRect(xx + o + laneX / 2 - 2, 0, 2, H);
+        g.fillStyle = '#35f2c0'; for (let y = 0; y < H; y += 28) g.fillRect(xx + o - 1.5, y, 3, 14);
+      });
+      g.fillStyle = '#eafffb'; for (let yi = 0; yi <= NY; yi++) g.fillRect(xx - 4, H - yi * ph - 4, 8, 8);
+    }
+    const lab = (txt, x, y, rot, size, col, bg) => [0, W, -W].forEach(o => {
+      g.save(); g.translate(x + o, y); if (bg) { g.fillStyle = bg; g.fillRect(rot ? -9 : -34, rot ? -34 : -10, rot ? 18 : 68, rot ? 68 : 20); }
+      g.scale(-1, 1); if (rot) g.rotate(-Math.PI / 2);
+      g.font = '700 ' + size + 'px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = col; g.fillText(txt, 0, 0); g.restore();
+    });
+    for (let k = 0; k < NY; k++) for (let m = 1; m < 12; m += 3) lab(String(Y0 + k), ((.5 - (m + .5) / 12) * W % W + W) % W, H - k * ph, false, 17, '#8ff0ff', '#0b1218');
+    for (let m = 0; m < 12; m++) { const xx = (((.5 - m / 12) * W) % W + W) % W; for (let k = 0; k < NY; k++) lab(NAMES[m], xx, H - (k + .5) * ph, true, 18, '#7cffd9', '#0b1218'); }
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping; return t;
+  }
+  { const tx = makeCalTexture(); shellMesh.material.map = tx; shellMesh.material.emissiveMap = tx; shellMesh.material.needsUpdate = true; }
+
+  const stemDummy = new THREE.Object3D();
+  const stemCols = [new THREE.Color(0xf2f7e8), new THREE.Color(0x7fd4f2), new THREE.Color(0x2a3a2c)];
+  const stems = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), new THREE.MeshStandardMaterial({ roughness: .5, metalness: 0, emissive: 0x151a15 }), N);
+  stems.frustumCulled = false;
+  for (let i = 0; i < N; i++) {
+    stems.setMatrixAt(i, surfaceMatrix(stemDummy, AA[i], ZZ[i], HH[i], .045, .045));
+    stems.setColorAt(i, stemCols[BK[i]]);
+  }
+  stems.instanceMatrix.needsUpdate = true;
+  if (stems.instanceColor) stems.instanceColor.needsUpdate = true;
+  subject.add(stems);
+
+  {
+    const lp = [], seg = 96;
+    for (let k = 0; k <= NY; k++) {
+      const z = -L / 2 + k * SLOT;
+      for (let s = 0; s < seg; s++) {
+        const a1 = s / seg * Math.PI * 2, a2 = (s + 1) / seg * Math.PI * 2, rr = R - .012;
+        lp.push(rr * Math.cos(a1), rr * Math.sin(a1), z, rr * Math.cos(a2), rr * Math.sin(a2), z);
+      }
+    }
+    const lg = new THREE.BufferGeometry();
+    lg.setAttribute('position', new THREE.Float32BufferAttribute(lp, 3));
+    subject.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0x1d2a1e, transparent: true, opacity: .7 })));
+  }
+
+  const sectorGeo = new THREE.CylinderGeometry(R - .015, R - .015, 1, 24, 1, true, 0, Math.PI / 6); sectorGeo.rotateX(Math.PI / 2);
+  const sectorMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .3, side: THREE.BackSide, depthWrite: false, toneMapped: false });
+  const sector = new THREE.Mesh(sectorGeo, sectorMat); subject.add(sector);
+  const ringGeo = new THREE.CylinderGeometry(R - .02, R - .02, 1, 64, 1, true); ringGeo.rotateX(Math.PI / 2);
+  const ringMat = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .1, side: THREE.BackSide, depthWrite: false, toneMapped: false });
+  const yearRing = new THREE.Mesh(ringGeo, ringMat); subject.add(yearRing);
+  const hiMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+  const hiStem = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), hiMat); hiStem.matrixAutoUpdate = false; subject.add(hiStem);
+  const hiBall = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), hiMat); hiBall.scale.setScalar(.1); subject.add(hiBall);
+
+  /* ---------- Actualités 2025 (une ligne = MMJJ|catégorie|titre) ---------- */
+  const NEWS = `0101|Monde|Attaque au véhicule-bélier à La Nouvelle-Orléans, 14 morts
+0107|Monde|Incendies géants à Los Angeles (Palisades, Eaton)
+0109|Monde|Obsèques nationales de Jimmy Carter à Washington
+0115|Monde|Accord de cessez-le-feu annoncé entre Israël et le Hamas
+0120|Monde|Investiture de Donald Trump pour un second mandat
+0127|Éco|DeepSeek secoue la Bourse : Nvidia plonge
+0129|Monde|Collision aérienne au-dessus du Potomac, 67 morts
+0201|Éco|Trump signe des droits de douane sur Canada, Mexique et Chine
+0209|Sport|Les Eagles battent les Chiefs au Super Bowl
+0211|France|Sommet pour l’action sur l’IA à Paris
+0214|Monde|Discours de J.D. Vance à Munich sur l’Europe
+0223|Monde|Élections allemandes : victoire de la CDU/CSU de Friedrich Merz
+0228|Monde|Vif échange Trump–Zelensky dans le Bureau ovale
+0302|Culture|« Anora » sacré meilleur film aux Oscars
+0311|Monde|L’Ukraine accepte à Djeddah une trêve de 30 jours
+0318|Monde|Israël reprend ses frappes massives sur Gaza
+0325|Monde|« Signalgate » : un journaliste ajouté à un chat militaire américain
+0328|Monde|Séisme de magnitude 7,7 en Birmanie
+0331|France|Marine Le Pen condamnée à une inéligibilité avec exécution provisoire
+0402|Éco|« Jour de la Libération » : Trump annonce des droits de douane massifs
+0409|Éco|Pause de 90 jours sur la plupart des nouveaux droits de douane
+0421|Monde|Mort du pape François
+0426|Monde|Obsèques du pape François à Rome
+0428|Monde|Panne d’électricité géante en Espagne et au Portugal
+0429|Monde|Mark Carney remporte les élections fédérales canadiennes
+0503|Monde|Anthony Albanese réélu en Australie
+0506|Monde|Friedrich Merz élu chancelier allemand
+0507|Monde|L’Inde frappe le Pakistan (opération Sindoor)
+0508|Monde|Léon XIV, premier pape américain, est élu
+0512|Éco|Trêve commerciale États-Unis–Chine à Genève
+0518|Monde|Nicușor Dan élu président de la Roumanie
+0524|Culture|Palme d’or à Jafar Panahi pour « Un simple accident »
+0531|Sport|Le PSG remporte sa première Ligue des champions
+0603|Monde|Lee Jae-myung élu président de la Corée du Sud
+0612|Monde|Un Boeing d’Air India s’écrase à Ahmedabad
+0613|Monde|Israël lance des frappes massives contre l’Iran
+0622|Monde|Frappes américaines sur des sites nucléaires iraniens
+0624|Monde|Cessez-le-feu entre Israël et l’Iran
+0625|Monde|Sommet de l’OTAN à La Haye : objectif de 5 % du PIB
+0704|Monde|Trump promulgue le grand projet de loi budgétaire
+0705|Monde|Crues meurtrières au Texas
+0713|Sport|Jannik Sinner remporte Wimbledon
+0722|Culture|Mort d’Ozzy Osbourne
+0727|Éco|Accord commercial États-Unis–UE conclu en Écosse
+0730|Monde|Séisme de magnitude 8,8 au large du Kamtchatka
+0808|Monde|Accord de paix Arménie–Azerbaïdjan à la Maison-Blanche
+0815|Monde|Sommet Trump–Poutine en Alaska
+0818|Monde|Zelensky et dirigeants européens reçus à la Maison-Blanche
+0825|France|Bayrou annonce un vote de confiance à l’Assemblée
+0903|Monde|Grand défilé militaire à Pékin
+0908|France|Le gouvernement Bayrou tombe sur un vote de confiance
+0909|France|Sébastien Lecornu nommé Premier ministre
+0910|Monde|Assassinat de l’influenceur conservateur Charlie Kirk
+0916|Culture|Mort de Robert Redford
+0918|Monde|Visite d’État de Donald Trump au Royaume-Uni
+0922|Monde|La France reconnaît l’État de Palestine
+1001|Monde|Début d’un « shutdown » fédéral aux États-Unis
+1006|France|Lecornu présente sa démission, rejetée ensuite
+1009|Monde|Accord de cessez-le-feu à Gaza (plan Trump)
+1010|Monde|Prix Nobel de la paix à María Corina Machado
+1013|Monde|Libération des otages vivants, sommet de Charm el-Cheikh
+1019|France|Cambriolage spectaculaire au musée du Louvre
+1021|Monde|Sanae Takaichi devient Première ministre du Japon
+1028|Climat|L’ouragan Melissa dévaste la Jamaïque
+1101|Sport|Les Dodgers remportent les World Series
+1104|Monde|Zohran Mamdani élu maire de New York
+1110|Climat|Ouverture de la COP30 à Belém
+1112|Monde|Fin du plus long « shutdown » de l’histoire américaine
+1113|France|Dix ans des attentats du 13 novembre à Paris
+1122|Monde|Sommet du G20 à Johannesburg
+1126|Monde|Incendie meurtrier dans des tours à Hong Kong
+1205|Sport|Tirage au sort de la Coupe du monde 2026
+1210|Monde|L’Australie interdit les réseaux sociaux aux moins de 16 ans
+1214|Monde|Attaque antisémite sur la plage de Bondi, à Sydney`;
+  const NEWS2 = `0102|Éco|Première séance boursière de 2025
+0103|Éco|Joe Biden bloque le rachat d’U.S. Steel par Nippon Steel
+0104|Repère|Journée mondiale du braille
+0105|Culture|Golden Globes : « Emilia Pérez » et « The Brutalist » récompensés
+0106|Monde|Justin Trudeau annonce sa démission
+0108|France|Début des soldes d’hiver
+0110|Monde|Nicolás Maduro prête serment pour un troisième mandat
+0111|Sport|Début des playoffs de la NFL
+0112|Repère|Dimanche de galette : les Rois en France
+0113|Climat|Les incendies de Los Angeles continuent de progresser
+0114|Monde|Joe Biden dresse son bilan avant de quitter la Maison-Blanche
+0116|Culture|Mort du cinéaste David Lynch
+0117|Monde|La Cour suprême valide la loi sur TikTok
+0118|Repère|Dernier week-end avant l’investiture de Trump
+0119|Monde|Cessez-le-feu à Gaza en vigueur, TikTok coupé aux États-Unis
+0121|Éco|Annonce du projet Stargate pour l’IA
+0122|Monde|Premiers décrets de Trump : aide étrangère gelée, programmes de diversité supprimés
+0123|Éco|Trump s’adresse au Forum de Davos
+0124|Repère|Journée internationale de l’éducation
+0125|Monde|Le M23 progresse vers Goma, dans l’est de la RDC
+0126|Monde|Bras de fer Washington–Bogota sur les vols d’expulsés
+0128|Repère|Veille du Nouvel An chinois, année du Serpent
+0130|Repère|Journée mondiale des maladies tropicales négligées
+0131|Climat|Janvier 2025 est le plus chaud jamais mesuré
+0202|Culture|Grammy Awards : Beyoncé sacrée pour « Cowboy Carter »
+0203|Éco|Trump suspend 30 jours ses droits de douane sur le Canada et le Mexique
+0204|Monde|Trump évoque une prise de contrôle de Gaza par les États-Unis
+0205|Monde|L’agence USAID démantelée par l’administration Trump
+0206|Monde|Trump sanctionne la Cour pénale internationale
+0207|Repère|Journée mondiale des zones humides (2 février) : bilan
+0208|Sport|Deuxième journée du Tournoi des Six Nations
+0210|Éco|Droits de douane de 25 % sur l’acier et l’aluminium
+0212|Monde|Trump et Poutine s’entretiennent par téléphone
+0213|Repère|Journée mondiale de la radio
+0215|Monde|À Munich, l’Europe s’inquiète de l’éloignement américain
+0216|Monde|Les Européens se concertent avant un sommet de crise
+0217|Monde|Sommet de crise à l’Élysée sur l’Ukraine
+0218|Monde|Rencontre américano-russe à Riyad
+0219|Monde|Trump traite Zelensky de « dictateur sans élections »
+0220|Repère|Journée mondiale de la justice sociale
+0221|Repère|Journée internationale de la langue maternelle
+0222|Monde|Dernière ligne droite avant les élections allemandes
+0224|Monde|Trois ans d’invasion russe de l’Ukraine
+0225|Monde|Friedrich Merz entame les discussions de coalition
+0226|Éco|Nvidia publie des résultats record
+0227|Éco|Trump annonce des droits de 25 % sur le Mexique et le Canada
+0301|Repère|Début du Ramadan
+0303|Monde|Washington suspend l’aide militaire à l’Ukraine
+0304|Éco|Droits de douane américains sur le Canada et le Mexique en vigueur
+0305|France|Macron ouvre le débat sur la dissuasion nucléaire européenne
+0306|Monde|Sommet européen extraordinaire sur la défense
+0307|Monde|Violences meurtrières sur la côte syrienne
+0308|Repère|Journée internationale des droits des femmes
+0309|Monde|Mark Carney élu chef du Parti libéral du Canada
+0310|Éco|Wall Street chute : craintes de récession
+0312|Éco|Droits de douane américains de 25 % sur l’acier en vigueur
+0313|Monde|Poutine pose ses conditions à un cessez-le-feu
+0314|Repère|Journée de Pi
+0315|Monde|Frappes américaines contre les Houthis au Yémen
+0316|Monde|Washington poursuit ses frappes au Yémen
+0317|Monde|Le Bundestag s’apprête à assouplir le frein à la dette
+0319|Monde|Arrestation du maire d’Istanbul, Ekrem İmamoğlu
+0320|Repère|Équinoxe de printemps et Journée du bonheur
+0321|Repère|Journée mondiale de la poésie et des forêts
+0322|Repère|Journée mondiale de l’eau
+0323|Repère|Journée météorologique mondiale
+0324|Repère|Journée mondiale de la tuberculose
+0326|Éco|Droits de douane de 25 % annoncés sur les voitures importées aux États-Unis
+0327|Éco|Les marchés réagissent aux droits sur l’automobile
+0329|Monde|Le bilan du séisme en Birmanie dépasse 1 000 morts
+0330|France|Passage à l’heure d’été
+0401|Repère|Poisson d’avril
+0403|Éco|Les Bourses mondiales s’effondrent après les droits de douane
+0404|Éco|Pékin riposte avec 34 % de droits de douane
+0405|Monde|Manifestations « Hands Off ! » aux États-Unis
+0406|Éco|Week-end d’angoisse sur les marchés mondiaux
+0407|Repère|Journée mondiale de la santé
+0408|Éco|La Bourse de Paris reste sous pression
+0410|Éco|Escalade commerciale États-Unis–Chine
+0411|Éco|Pékin porte ses droits de douane à 125 %
+0412|Culture|Début du festival Coachella
+0413|Sport|Rory McIlroy remporte le Masters
+0414|Culture|Mort de l’écrivain Mario Vargas Llosa
+0415|Éco|Les terres rares au cœur de la guerre commerciale
+0416|Éco|Trump s’en prend au président de la Fed, Jerome Powell
+0417|Éco|La BCE baisse ses taux directeurs
+0418|Repère|Vendredi saint
+0419|Repère|Veille de Pâques
+0420|Repère|Dimanche de Pâques
+0422|Monde|Attaque meurtrière à Pahalgam, au Cachemire
+0423|Repère|Journée mondiale du livre
+0424|Monde|L’Inde suspend le traité des eaux de l’Indus
+0425|Monde|Rome se prépare aux obsèques du pape François
+0427|Monde|Les cardinaux se préparent au conclave
+0430|Éco|Le PIB américain recule au premier trimestre
+0501|Repère|Fête du Travail
+0502|Monde|Rome attend l’ouverture du conclave
+0504|Monde|Les cardinaux entrent en préparation du conclave
+0505|Culture|Met Gala à New York
+0509|Monde|Défilé du 9 Mai à Moscou
+0510|Monde|Cessez-le-feu entre l’Inde et le Pakistan
+0511|Monde|Poutine propose des pourparlers directs à Istanbul
+0513|Monde|Trump en tournée dans le Golfe
+0514|Monde|Trump rencontre le président syrien Ahmed al-Charaa à Riyad
+0515|Repère|Journée internationale des familles
+0516|Monde|Pourparlers directs russo-ukrainiens à Istanbul
+0517|Éco|Moody’s dégrade la note des États-Unis
+0519|Monde|Trump et Poutine s’entretiennent par téléphone
+0520|Monde|Assemblée mondiale de la santé à Genève
+0521|Monde|Cyril Ramaphosa reçu à la Maison-Blanche
+0522|Repère|Journée internationale de la biodiversité
+0523|Éco|Trump menace l’UE de 50 % de droits de douane
+0525|Sport|Ouverture de Roland-Garros
+0526|Éco|Trump reporte au 9 juillet ses menaces de droits sur l’UE
+0527|France|Macron en tournée en Asie du Sud-Est
+0528|Éco|Un tribunal américain annule les droits de douane de Trump
+0529|Éco|Une cour d’appel rétablit temporairement les droits de douane
+0530|Éco|Elon Musk quitte l’administration Trump
+0601|Monde|Karol Nawrocki élu président de la Pologne
+0602|Monde|L’Ukraine frappe des bombardiers russes (opération « Toile d’araignée »)
+0604|Monde|Washington restreint l’entrée des ressortissants de douze pays
+0605|Repère|Journée mondiale de l’environnement
+0606|Monde|Manifestations à Los Angeles contre les raids migratoires
+0607|Monde|Trump envoie la Garde nationale à Los Angeles
+0608|Sport|Carlos Alcaraz remporte Roland-Garros
+0609|Monde|Le voilier Madleen, avec Greta Thunberg, arraisonné par Israël
+0610|Éco|Pourparlers commerciaux États-Unis–Chine à Londres
+0611|Monde|Des Marines déployés à Los Angeles
+0614|Monde|Défilé militaire à Washington et manifestations « No Kings »
+0615|Monde|Une élue du Minnesota et son mari assassinés
+0616|Monde|Ouverture du sommet du G7 au Canada
+0617|Monde|Trump quitte le G7 en avance
+0618|Monde|Israël et l’Iran poursuivent leurs frappes
+0619|Monde|Trump se donne deux semaines avant de décider d’une intervention
+0620|Repère|Journée mondiale des réfugiés
+0621|Repère|Fête de la musique et solstice d’été
+0623|Monde|L’Iran frappe la base américaine d’Al Udeid au Qatar
+0626|Climat|La vague de chaleur s’installe en Europe de l’Ouest
+0627|Climat|Canicule annoncée en France
+0628|Culture|Mariage de Jeff Bezos à Venise
+0629|Monde|Bilan de la « guerre de douze jours » entre Israël et l’Iran
+0630|Sport|Ouverture de Wimbledon
+0701|Climat|Vigilance rouge canicule dans seize départements français
+0702|Éco|Accord commercial États-Unis–Vietnam
+0703|Sport|Mort du footballeur Diogo Jota
+0706|Monde|Le dalaï-lama fête ses 90 ans
+0707|Éco|Trump annonce de nouvelles lettres de droits de douane
+0708|Éco|Date butoir douanière repoussée au 1er août
+0709|Éco|Nvidia devient la première entreprise à 4 000 milliards de dollars
+0710|Climat|Crues au Texas : l’ampleur du drame se confirme
+0711|Repère|Journée mondiale de la population
+0712|Sport|Iga Świątek sacrée à Wimbledon
+0714|France|Fête nationale et défilé du 14-Juillet
+0715|Éco|Nvidia autorisé à vendre ses puces H20 en Chine
+0716|Monde|Israël frappe Damas en pleine crise à Soueïda
+0717|Monde|L’affaire Epstein met Trump sous pression
+0718|Repère|Journée internationale Nelson Mandela
+0719|Monde|Cessez-le-feu à Soueïda, en Syrie
+0720|Sport|Tadej Pogačar fonce vers un quatrième Tour de France
+0721|Monde|Démission du vice-président indien
+0723|Éco|Accord commercial États-Unis–Japon
+0724|Monde|Affrontements frontaliers entre la Thaïlande et le Cambodge
+0725|Monde|Macron annonce vouloir reconnaître l’État de Palestine
+0726|Monde|Alerte à la famine à Gaza
+0728|Monde|Les Européens réagissent à l’accord commercial avec Washington
+0729|Éco|Veille de la date butoir douanière du 1er août
+0731|Éco|Trump signe de nouveaux droits de douane de 10 à 41 %
+0801|Éco|Date butoir douanière et rapport sur l’emploi décevant
+0802|Monde|Trump annonce le déploiement de deux sous-marins nucléaires
+0803|Repère|Premier week-end d’août : pic des départs en vacances
+0804|Monde|Les Européens pressent Washington sur l’Ukraine
+0805|Climat|Feu géant dans l’Aude : plus de 15 000 hectares brûlés
+0806|Éco|Apple annonce 100 milliards de dollars d’investissements aux États-Unis
+0807|Éco|Droits de douane « réciproques » en vigueur
+0809|Repère|Journée internationale des peuples autochtones
+0810|Monde|Des journalistes d’Al Jazeera tués par une frappe israélienne à Gaza
+0811|Monde|Trump déploie la Garde nationale à Washington
+0812|Repère|Journée internationale de la jeunesse
+0813|Monde|Visioconférence Trump–Européens avant le sommet d’Alaska
+0814|Monde|Veille du sommet d’Alaska
+0816|Monde|Pas d’accord de paix à l’issue du sommet d’Alaska
+0817|Monde|Manifestations massives en Israël pour les otages
+0819|Repère|Journée mondiale de l’aide humanitaire
+0820|Monde|Les Européens planchent sur des garanties de sécurité pour l’Ukraine
+0821|Monde|Israël approuve l’offensive sur la ville de Gaza
+0822|Monde|La famine officiellement déclarée à Gaza
+0823|Climat|Incendies en Espagne et au Portugal
+0824|Climat|Les feux de Galice et du Portugal font rage
+0826|Éco|Trump annonce le limogeage de la gouverneure de la Fed, Lisa Cook
+0827|Éco|Droits de douane de 50 % sur l’Inde en vigueur
+0828|Monde|Frappes russes meurtrières sur Kiev
+0829|Éco|Fin de l’exemption douanière « de minimis » aux États-Unis
+0830|France|Veille de rentrée politique à haute tension
+0831|Monde|Sommet de l’OCS à Tianjin
+0901|France|Rentrée scolaire en France
+0902|Monde|Séisme meurtrier dans l’est de l’Afghanistan
+0904|Monde|Réunion de la « coalition des volontaires » à Paris
+0905|Monde|Trump rebaptise le Pentagone « département de la Guerre »
+0906|France|Bayrou joue sa survie politique
+0907|France|Veille du vote de confiance
+0911|Monde|Des drones russes violent l’espace aérien polonais
+0912|Monde|Sushila Karki nommée Première ministre du Népal
+0913|Monde|Manifestation de Tommy Robinson à Londres
+0914|Culture|« The Studio » et « Adolescence » triomphent aux Emmys
+0915|Repère|Journée internationale de la démocratie
+0917|Éco|La Fed baisse ses taux
+0919|Monde|Jimmy Kimmel suspendu puis rappelé à l’antenne
+0920|Éco|Visas H-1B : des frais de 100 000 dollars
+0921|Repère|Journée internationale de la paix
+0923|Monde|Trump s’exprime à la tribune de l’ONU
+0924|Monde|Des drones paralysent des aéroports européens
+0925|France|Nicolas Sarkozy condamné à cinq ans de prison
+0926|Monde|Netanyahou à la tribune de l’ONU
+0927|Monde|Fin du Conseil de sécurité sur l’Iran : sanctions en vue
+0928|Monde|Les sanctions de l’ONU contre l’Iran rétablies
+0929|Monde|Le plan de paix de Trump pour Gaza dévoilé
+0930|Monde|Trump réunit les généraux américains à Quantico
+1002|Monde|Une flottille pour Gaza interceptée par Israël
+1003|Monde|Le Hamas répond au plan Trump
+1004|Monde|Trump presse Israël d’arrêter les bombardements à Gaza
+1005|France|Le gouvernement Lecornu est annoncé
+1007|Monde|Deux ans après le 7-Octobre
+1008|Monde|Négociations de Charm el-Cheikh sur Gaza
+1011|Culture|Mort de l’actrice Diane Keaton
+1012|Monde|Les manifestations s’intensifient à Madagascar
+1014|Monde|L’armée prend le pouvoir à Madagascar
+1015|France|Lecornu annonce la suspension de la réforme des retraites
+1016|Repère|Journée mondiale de l’alimentation
+1017|Monde|Zelensky reçu à la Maison-Blanche
+1018|Monde|Manifestations « No Kings 2 » aux États-Unis
+1020|France|Après le vol des bijoux, le Louvre sous le feu des critiques
+1022|Monde|Trump annule sa rencontre avec Poutine à Budapest
+1023|Éco|Sanctions américaines contre Rosneft et Lukoil
+1024|Repère|Journée des Nations unies
+1025|Monde|Début de la tournée asiatique de Trump
+1026|France|Passage à l’heure d’hiver
+1027|Monde|Sommet de l’ASEAN à Kuala Lumpur
+1029|Monde|Frappes israéliennes meurtrières à Gaza malgré la trêve
+1030|Monde|Trump et Xi Jinping se rencontrent en Corée du Sud
+1031|Repère|Halloween
+1102|Repère|Jour des défunts
+1103|Monde|Veille des scrutins locaux aux États-Unis
+1105|Monde|Victoires démocrates en Virginie et au New Jersey
+1106|Éco|La Cour suprême américaine examine les droits de douane de Trump
+1107|Climat|Le typhon Kalmaegi dévaste les Philippines
+1108|Monde|Le « shutdown » perturbe le trafic aérien américain
+1109|Monde|Vote clé au Sénat pour mettre fin au « shutdown »
+1111|Repère|Armistice du 11-Novembre
+1114|Monde|Les e-mails d’Epstein mettent Trump sous pression
+1115|Climat|COP30 à Belém : premières négociations
+1116|Repère|Journée internationale de la tolérance
+1117|Monde|Sheikh Hasina condamnée à mort au Bangladesh
+1118|Monde|Mohammed ben Salmane reçu à la Maison-Blanche
+1119|Éco|Nvidia dépasse les attentes de Wall Street
+1120|Repère|Journée mondiale de l’enfance
+1121|Monde|Fuite d’un plan de paix en 28 points pour l’Ukraine
+1123|Monde|Négociations à Genève sur le plan pour l’Ukraine
+1124|Monde|Les Européens présentent une contre-proposition
+1125|Repère|Journée contre les violences faites aux femmes
+1127|Monde|Tirs contre deux gardes nationaux à Washington
+1128|Éco|Black Friday
+1129|Repère|Week-end du Black Friday
+1130|Repère|Dernier jour de novembre
+1201|Repère|Journée mondiale de lutte contre le sida
+1202|Monde|Poutine reçoit l’émissaire américain Steve Witkoff
+1203|Repère|Journée internationale des personnes handicapées
+1204|Monde|Poutine en visite en Inde
+1206|Monde|Tensions autour du Venezuela et frappes sur des bateaux
+1207|Monde|Pourparlers sur l’Ukraine à Miami
+1208|Monde|Zelensky reçu à Londres par Starmer, Macron et Merz
+1209|Éco|Nvidia autorisé à vendre ses puces H200 en Chine
+1211|Éco|Disney investit dans OpenAI
+1212|Monde|Les Européens cherchent à utiliser les avoirs russes gelés
+1213|Monde|Berlin accueille les pourparlers sur l’Ukraine
+1215|Monde|Hommage aux victimes de Bondi
+1216|France|L’Assemblée adopte le budget de la Sécurité sociale
+1217|Éco|L’accord UE–Mercosur reste en suspens
+1218|Monde|Les dirigeants européens réunis à Bruxelles
+1219|Monde|Le sommet européen s’accorde sur un financement pour l’Ukraine
+1220|France|Échec de la commission mixte sur le budget de l’État
+1221|Repère|Solstice d’hiver
+1222|Repère|Dernière semaine avant Noël
+1223|Repère|Dernières courses de Noël
+1224|Repère|Réveillon de Noël
+1225|Repère|Noël
+1226|Monde|Frappes américaines contre l’État islamique au Nigeria
+1227|Repère|Week-end entre Noël et le Nouvel An
+1228|Culture|Mort de Brigitte Bardot
+1229|Monde|Trump reçoit Zelensky à Mar-a-Lago
+1230|Repère|Veille de la Saint-Sylvestre
+1231|Repère|Réveillon de la Saint-Sylvestre`;
+  const EXPL = {"0101": "Le conducteur, abattu par la police, a tué 14 personnes ; le FBI a ouvert une enquête pour terrorisme.", "0107": "Poussés par des vents violents, les feux ont détruit des milliers de bâtiments à Pacific Palisades et Altadena.", "0115": "L’accord prévoyait une trêve en trois phases et des échanges d’otages contre des prisonniers.", "0120": "Quatre ans après son départ, Donald Trump revient à la Maison-Blanche et signe des dizaines de décrets dès le premier jour.", "0127": "Un modèle d’IA chinois peu coûteux a fait douter les investisseurs : Nvidia a perdu près de 600 milliards de dollars de valeur en une séance.", "0129": "Un hélicoptère militaire a heurté un avion régional près de l’aéroport Reagan ; il n’y a eu aucun survivant.", "0223": "La CDU/CSU arrive en tête, l’AfD réalise son meilleur score et Friedrich Merz doit former une coalition.", "0228": "Une rencontre tendue a tourné à la dispute en direct ; l’accord sur les minerais n’a pas été signé ce jour-là.", "0302": "« Anora » de Sean Baker remporte cinq Oscars, dont celui du meilleur film.", "0328": "Le séisme a frappé près de Mandalay ; le bilan a ensuite dépassé 3 600 morts selon les autorités.", "0331": "Reconnue coupable de détournement de fonds publics européens, elle est condamnée à cinq ans d’inéligibilité avec exécution provisoire.", "0402": "Trump annonce des droits de douane « réciproques » sur la plupart des partenaires, ce qui provoque une chute des marchés.", "0409": "Après la chute des marchés, Washington suspend pour 90 jours la plupart des hausses, sauf envers la Chine.", "0421": "François meurt le lundi de Pâques à 88 ans, au lendemain de sa dernière bénédiction.", "0428": "Une panne d’électricité a paralysé l’Espagne et le Portugal pendant des heures : métros et feux à l’arrêt.", "0507": "L’Inde frappe des cibles au Pakistan après l’attentat de Pahalgam ; quatre jours d’affrontements précèdent une trêve.", "0508": "Robert Prevost, cardinal américain naturalisé péruvien, devient le 267e pape.", "0524": "Le film du cinéaste iranien a été tourné malgré les restrictions qui pèsent sur lui dans son pays.", "0531": "Le PSG bat l’Inter Milan 5-0 à Munich et remporte sa première Ligue des champions.", "0612": "Peu après le décollage, un Boeing 787 s’écrase sur un quartier d’Ahmedabad ; un seul passager survit.", "0613": "Israël vise des sites nucléaires et des chefs militaires iraniens : c’est le début de la « guerre de douze jours ».", "0622": "Les États-Unis bombardent les sites nucléaires de Fordo, Natanz et Ispahan.", "0624": "Un cessez-le-feu met fin à douze jours de guerre entre Israël et l’Iran.", "0625": "Les pays de l’OTAN s’engagent à porter leurs dépenses de défense à 5 % du PIB d’ici 2035.", "0704": "Le texte prolonge les baisses d’impôts de 2017 et réduit certaines dépenses sociales, dont Medicaid.", "0705": "La rivière Guadalupe est sortie de son lit en pleine nuit, emportant notamment un camp de vacances ; plus de 130 morts.", "0722": "Le chanteur de Black Sabbath meurt à 76 ans, quelques semaines après un dernier concert à Birmingham.", "0727": "Washington et l’Union européenne s’accordent sur 15 % de droits de douane sur la plupart des produits européens.", "0730": "L’un des plus forts séismes jamais mesurés déclenche des alertes tsunami dans tout le Pacifique.", "0815": "Trump et Poutine se rencontrent à Anchorage sans annoncer d’accord sur l’Ukraine.", "0908": "Privé de majorité, François Bayrou perd le vote de confiance : 364 voix contre 194.", "0909": "Sébastien Lecornu, ministre des Armées, est nommé Premier ministre au lendemain de la chute de Bayrou.", "0910": "Le militant conservateur est tué lors d’un événement dans une université de l’Utah.", "0922": "À l’ouverture de l’Assemblée générale de l’ONU, la France reconnaît l’État de Palestine, après d’autres pays occidentaux.", "1001": "Faute de budget voté, l’administration fédérale américaine s’arrête : ce sera la plus longue paralysie de son histoire.", "1009": "Israël et le Hamas valident la première phase du plan Trump : cessez-le-feu et libération des otages.", "1010": "Le prix récompense son combat pour la démocratie au Venezuela.", "1013": "Les derniers otages vivants sont libérés ; Trump réunit un sommet à Charm el-Cheikh.", "1019": "Des voleurs entrent dans la galerie d’Apollon en quelques minutes et dérobent des bijoux de la Couronne.", "1104": "À 34 ans, le démocrate devient le premier maire musulman de New York.", "1110": "La conférence climat s’ouvre en Amazonie, avec la forêt et le financement de l’action climatique au cœur des débats.", "1112": "Après 43 jours, le Congrès adopte un texte de financement : c’est la plus longue paralysie budgétaire de l’histoire américaine.", "1113": "Dix ans après les attentats de Paris et Saint-Denis, hommages aux 130 victimes.", "1126": "Un incendie ravage plusieurs tours résidentielles de Tai Po ; le bilan est l’un des plus lourds de l’histoire récente de la ville.", "1205": "Le tirage au sort de la Coupe du monde 2026 se tient à Washington, avec 48 équipes.", "1210": "Les plateformes doivent empêcher les moins de 16 ans d’avoir un compte, sous peine d’amendes lourdes.", "1214": "Une attaque pendant une fête de Hanoucca fait 15 morts à Sydney."};
+  const CATC = { Repère: '#c7d0cc', Monde: '#6ec1ff', France: '#7aa2ff', Éco: '#ffc857', Sport: '#7ce38b', Culture: '#e59bff', Climat: '#5fe0c0' };
+  const newsMap = {};
+  (NEWS2 + '\n' + NEWS).split('\n').forEach(l => { const p = l.split('|'); newsMap[p[0]] = { c: p[1], t: p[2] }; });
+  const lastNews = {};
+  { let prev = null;
+    for (let m = 0; m < 12; m++) for (let d = 1; d <= daysIn(2025, m); d++) {
+      const k = pad(m + 1) + pad(d); if (newsMap[k]) prev = { k, ...newsMap[k] };
+      lastNews[k] = prev; } }
+  const dm = k => parseInt(k.slice(2), 10) + ' ' + ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'][parseInt(k.slice(0, 2), 10) - 1];
+
+  const T_MOT = ['Horizon','Racine','Lueur','Écho','Sillon','Brume','Levain','Cap','Éclat','Marée','Verger','Étincelle'];
+  const T_HUM = ['calme','curieuse','venteuse','rêveuse','électrique','paisible','joueuse','secrète'];
+  const T_COL = ['ambre','sauge','cendre','cuivre','indigo','ivoire','corail','ardoise'];
+  const T_DEF = ['marcher 10 minutes sans téléphone','écrire une phrase de trois mots','écouter un morceau en entier','boire un grand verre d’eau','ranger un seul tiroir','regarder le ciel pendant une minute','apprendre un mot nouveau','envoyer un message à quelqu’un de loin'];
+  const T_CIT = ['Chaque tige pousse à son rythme.','Un jour de plus, une ligne de plus.','Le champ n’oublie rien.','Ce qui semble petit grandit en silence.','Demain a déjà commencé.','La patience est une récolte.'];
+  const T_VENT = ['nord','sud','est','ouest','nord-est','sud-ouest'];
+  const pickFrom = (a, r) => a[Math.floor(r() * a.length)];
+  function dayInfo(i) {
+    if (YR[i] === 2025) {
+      const k = pad(MO[i] + 1) + pad(DD[i]), n = newsMap[k];
+      if (n) return { s: n.t, c: n.c, x: EXPL[k] || '', note: n.c === 'Repère' ? 'Repère du calendrier 2025.' : 'Actualité du jour · 2025.' };
+      const p = lastNews[k];
+      return p ? { s: p.t, c: p.c, note: 'Pas de titre ce jour-là : dernier repère marquant, le ' + dm(p.k) + '.' }
+               : { s: 'Veille du Nouvel An 2025', c: 'Monde', note: 'Début d’année.' };
+    }
+    if (INFO[i]) return INFO[i];
+    const r = mulberry(YR[i] * 1000 + DY[i] * 7 + 13), t = Math.floor(r() * 8);
+    let s;
+    switch (t) {
+      case 0: s = 'Mot du jour : ' + pickFrom(T_MOT, r); break;
+      case 1: s = 'Humeur du champ : ' + pickFrom(T_HUM, r); break;
+      case 2: s = 'Couleur du jour : ' + pickFrom(T_COL, r); break;
+      case 3: s = 'Défi du jour : ' + pickFrom(T_DEF, r); break;
+      case 4: s = 'Citation inventée : « ' + pickFrom(T_CIT, r) + ' »'; break;
+      case 5: s = 'Température fictive : ' + (Math.floor(r() * 32) - 4) + ' °C'; break;
+      case 6: s = 'Vent fictif : ' + pickFrom(T_VENT, r) + ', ' + (3 + Math.floor(r() * 40)) + ' km/h'; break;
+      default: s = 'Lever du soleil fictif : ' + pad(6 + Math.floor(r() * 3)) + ' h ' + pad(Math.floor(r() * 60));
+    }
+    return (INFO[i] = { s, c: 'Fiction', note: 'Information fictive tirée au hasard, identique à chaque rechargement. Les jours à venir sont atténués.' });
+  }
+  const dateText = i => new Date(Date.UTC(YR[i], MO[i], DD[i])).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' }) + ' · jour ' + DY[i] + '/' + (isLeap(YR[i]) ? 366 : 365) + (BK[i] === 2 ? ' · à venir' : '');
+
+  /* ---------- État et interface ---------- */
+  const reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const SPEEDS = [.04, .1, .22];
+  let selected, on = false, dir = 0, lastDir = -1, speedIdx = 0, centerGoal = null, dragging = false, view = 'walk';
+  let cA = 0, cZ = 0, cH = 0, cY = 0, keys = {}, joyX = 0, joyY = 0, fromWalk = false;
+  let fp = true, sprayOn = true, droneT = 0, dA = 0, dZ = 0, dInit = false, cP = 0, ly = 0;
+  {
+    const y = now.getFullYear();
+    selected = (y >= Y0 && y < Y0 + NY) ? dayIndex(y, now.getMonth(), now.getDate()) : dayIndex(2020, 0, 1);
+  }
+  if (!(selected >= 0 && selected < N)) throw new Error('Initialisation impossible : jour initial introuvable.');
+
+  const $ = id => document.getElementById(id);
+  const tag = $('tag'), eventEl = $('event'), dateEl = $('date'), stateEl = $('state'), monthsEl = $('months'),
+    lightB = $('light'), vIn = $('vInside'), vWalk = $('vWalk'), vFp = $('vFp'), vDr = $('vDrone'), vOut = $('vOuter'),
+    rotL = $('rotL'), rotP = $('rotP'), rotR = $('rotR'), speedB = $('speed'), centerB = $('center'),
+    prevB = $('prev'), nextB = $('next'), prevY = $('prevY'), nextY = $('nextY'), yrRange = $('yrRange'),
+    panel = $('panel'), head = $('head'), actions = $('actions'), catEl = $('cat'), noteEl = $('note'), progEl = $('prog'), yv = $('yv'), y25 = $('y25');
+  const tg = $('tg');
+  const setMin = f => { panel.classList.toggle('min', f); tg.textContent = f ? '▴' : '▾'; tg.setAttribute('aria-label', f ? 'Déplier le panneau' : 'Replier le panneau'); tg.setAttribute('aria-expanded', String(!f)); requestAnimationFrame(applyViewOffset); };
+  tg.addEventListener('click', () => setMin(!panel.classList.contains('min')));
+  const monthBtns = [];
+  for (let m = 0; m < 12; m++) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'month'; b.textContent = NAMES[m]; b.setAttribute('aria-label', 'Mois ' + (m + 1));
+    b.addEventListener('click', () => selectIdx(dayIndex(YR[selected], m, Math.min(DD[selected], daysIn(YR[selected], m)))));
+    monthsEl.appendChild(b); monthBtns.push(b);
+  }
+
+  function applySelection() {
+    const i = selected, yi = YR[i] - Y0, zc = -L / 2 + (yi + .5) * SLOT;
+    sector.position.z = zc; sector.scale.set(1, 1, SLOT); sector.rotation.z = Math.PI - (MO[i] + 1) * Math.PI / 6;
+    sectorMat.color.set(on ? 0xff6b2c : 0xffffff); sectorMat.opacity = on ? .5 : .3;
+    yearRing.position.z = zc; yearRing.scale.set(1, 1, SLOT);
+    hiMat.color.set(on ? 0xff6b2c : 0xffffff);
+    hiStem.matrix.copy(surfaceMatrix(stemDummy, AA[i], ZZ[i], HH[i] * 1.15, .09, .09)); hiStem.matrixWorldNeedsUpdate = true;
+    hiBall.position.set((R - HH[i] * 1.15) * Math.cos(AA[i]), (R - HH[i] * 1.15) * Math.sin(AA[i]), ZZ[i]);
+  }
+  function updateUI() {
+    const inf = dayInfo(selected), col = CATC[inf.c] || '#8fa097';
+    tag.textContent = YR[selected] + ' · ' + NAMES[MO[selected]] + ' · JOUR ' + pad(DD[selected]) + ' / ' + daysIn(YR[selected], MO[selected]);
+    eventEl.textContent = inf.s;
+    catEl.textContent = inf.c; noteEl.textContent = inf.note;
+    dateEl.textContent = dateText(selected);
+    progEl.style.width = (DY[selected] / (isLeap(YR[selected]) ? 366 : 365) * 100).toFixed(1) + '%';
+    panel.style.setProperty('--accent', on ? '#ff6b2c' : col);
+    const rot = dir === 0 ? 'rotation en pause' : (dir < 0 ? 'rotation horaire ' : 'rotation antihoraire ') + (speedIdx + 1) + '/3';
+    const vn = view === 'inside' ? 'Vue de lecture' : (view === 'walk' ? (fp ? 'Vue intérieure' : 'Vue 3e personne') : 'Vue extérieure');
+    stateEl.textContent = vn + ' · ' + rot + ' · ' + (on ? 'jour allumé' : 'jour sélectionné') + ' · cylindre ' + (mech.target ? 'ouvert' : 'fermé') + (lightLabel ? ' · ' + lightLabel : '');
+    lightB.textContent = on ? 'ÉTEINDRE' : 'ALLUMER'; lightB.setAttribute('aria-pressed', on ? 'true' : 'false');
+    vIn.setAttribute('aria-pressed', view === 'inside' ? 'true' : 'false');
+    vWalk.setAttribute('aria-pressed', view === 'walk' && !fp ? 'true' : 'false');
+    vFp.setAttribute('aria-pressed', view === 'walk' && fp ? 'true' : 'false');
+    vDr.setAttribute('aria-pressed', sprayOn ? 'true' : 'false');
+    drawGrid(); $('expl').textContent = dayInfo(selected).x || ''; $('expl').hidden = !dayInfo(selected).x;
+    const sb = $('vSnd'); sb.textContent = !aud.on ? '🔇 SON' : (aud.ok ? '🔊 SON' : '🔈 ACTIVER LE SON'); sb.setAttribute('aria-pressed', aud.on ? 'true' : 'false');
+    const mb = $('vMech'); mb.textContent = mech.target ? '⚙ OUVERT' : '⚙ FERMÉ'; mb.setAttribute('aria-pressed', mech.target ? 'true' : 'false');
+    vOut.setAttribute('aria-pressed', view === 'outer' ? 'true' : 'false');
+    rotL.setAttribute('aria-pressed', dir > 0 ? 'true' : 'false');
+    rotR.setAttribute('aria-pressed', dir < 0 ? 'true' : 'false');
+    rotP.textContent = dir === 0 ? '⏵' : '⏸';
+    rotP.setAttribute('aria-label', dir === 0 ? 'Reprendre la rotation' : 'Pause de la rotation');
+    speedB.textContent = 'VITESSE ' + (speedIdx + 1) + '/3';
+    yrRange.value = String(YR[selected]); yv.textContent = YR[selected];
+    prevY.disabled = YR[selected] <= Y0; nextY.disabled = YR[selected] >= Y0 + NY - 1;
+    y25.setAttribute('aria-pressed', YR[selected] === 2025 ? 'true' : 'false');
+    monthBtns.forEach((bt, m) => {
+      const a = m === MO[selected]; bt.classList.toggle('active', a); bt.setAttribute('aria-pressed', a ? 'true' : 'false');
+      if (a && monthsEl.scrollWidth > monthsEl.clientWidth) monthsEl.scrollLeft = Math.max(0, bt.offsetLeft - monthsEl.clientWidth / 2 + bt.offsetWidth / 2);
+    });
+    prevB.disabled = selected === 0; nextB.disabled = selected === N - 1;
+  }
+  function selectIdx(i) { if (i < 0 || i >= N) return; selected = i; on = false; if (view === 'walk' && !fromWalk) teleportTo(i); applySelection(); updateUI(); }
+  function selectYear(y) {
+    y = clamp(y, Y0, Y0 + NY - 1);
+    selectIdx(dayIndex(y, MO[selected], Math.min(DD[selected], daysIn(y, MO[selected]))));
+  }
+  function setDir(d) { centerGoal = null; dir = d; if (d !== 0) lastDir = d; updateUI(); }
+  function centerSel() {
+    const tg = -Math.PI / 2 - AA[selected];
+    let df = tg - subject.rotation.z;
+    df = ((df + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI;
+    centerGoal = subject.rotation.z + df; dir = 0; updateUI();
+  }
+
+  /* ---------- Caméra ---------- */
+  const box = new THREE.Box3().setFromObject(subject);
+  const sphere = box.getBoundingSphere(new THREE.Sphere());
+  const controls = new OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.dampingFactor = 0.07; controls.enablePan = false;
+  controls.target.copy(sphere.center);
+
+  function frame(dir3) {
+    const v = THREE.MathUtils.degToRad(camera.fov / 2);
+    const h = Math.atan(Math.tan(v) * Math.min(1, camera.aspect));
+    const dist = sphere.radius / Math.sin(h) * 1.08;
+    camera.position.copy(sphere.center).addScaledVector(dir3.clone().normalize(), dist);
+    controls.minDistance = dist * 0.18; controls.maxDistance = dist * 1.9;
+    camera.near = dist / 200; camera.far = dist * 6; camera.updateProjectionMatrix();
+    controls.update();
+  }
+  const dirs = { three: new THREE.Vector3(0.75, 0.8, 1.15) };
+  const insideFov = () => Math.min(110, 2 * THREE.MathUtils.radToDeg(Math.atan(Math.tan(THREE.MathUtils.degToRad(40)) / Math.min(1, camera.aspect))));
+  function applyViewOffset() {
+    if (view === 'intro') { camera.clearViewOffset(); return; }
+    const W = innerWidth, H = innerHeight;
+    let x = 0, y = 0;
+    if (W > 760) { const pw = W - panel.getBoundingClientRect().left; x = Math.max(0, pw / 2); }
+    else {
+      const top = head.getBoundingClientRect().bottom, bottom = actions.getBoundingClientRect().top;
+      if (bottom - top > 120) y = H / 2 - (top + bottom) / 2;
+    }
+    if (x === 0 && y === 0) camera.clearViewOffset(); else camera.setViewOffset(W, H, x, y, W, H);
+  }
+  function setView(v) {
+    view = v; camera.up.set(0, 1, 0); document.body.classList.toggle('walk', v === 'walk'); document.body.classList.toggle('intro', v === 'intro'); keys = {}; charG.visible = v === 'walk' && !fp;
+    if (v === 'walk') {
+      camera.fov = fp ? 78 : 62; camera.near = .1; camera.far = 300; camera.updateProjectionMatrix();
+      controls.enabled = false; dir = 0; centerGoal = null; subject.rotation.z = 0; teleportTo(selected);
+    } else if (v === 'intro') {
+      camera.fov = 45; camera.near = .1; camera.far = 600; camera.updateProjectionMatrix(); controls.enabled = false; dir = 0; centerGoal = null; introT = 0;
+    } else if (v === 'inside') {
+      camera.fov = insideFov(); camera.near = .1; camera.far = 300;
+      camera.position.set(.9, -1.8, 11.5); camera.lookAt(-3, -.8, -6);
+      camera.updateProjectionMatrix(); controls.enabled = false;
+    } else {
+      camera.fov = 40; controls.enabled = true; frame(dirs.three);
+    }
+    applyViewOffset(); updateUI();
+  }
+
+  /* ---------- Événements ---------- */
+  lightB.addEventListener('click', () => { on = !on; applySelection(); updateUI(); });
+  y25.addEventListener('click', () => { selectIdx(dayIndex(2025, 0, 1)); if (view !== 'walk') centerSel(); });
+  vIn.addEventListener('click', () => setView('inside'));
+  vWalk.addEventListener('click', () => { fp = false; setView('walk'); });
+  vFp.addEventListener('click', () => { fp = true; setView('walk'); });
+  vDr.addEventListener('click', () => { sprayOn = !sprayOn; updateUI(); });
+  yrRange.addEventListener('change', () => yrRange.blur());
+  vOut.addEventListener('click', () => setView('outer'));
+  rotL.addEventListener('click', () => setDir(dir > 0 ? 0 : 1));
+  rotR.addEventListener('click', () => setDir(dir < 0 ? 0 : -1));
+  rotP.addEventListener('click', () => setDir(dir === 0 ? lastDir : 0));
+  speedB.addEventListener('click', () => { speedIdx = (speedIdx + 1) % 3; updateUI(); });
+  centerB.addEventListener('click', () => view === 'walk' ? teleportTo(selected) : centerSel());
+  prevB.addEventListener('click', () => selectIdx(selected - 1));
+  nextB.addEventListener('click', () => selectIdx(selected + 1));
+  prevY.addEventListener('click', () => selectYear(YR[selected] - 1));
+  nextY.addEventListener('click', () => selectYear(YR[selected] + 1));
+  yrRange.addEventListener('input', () => selectYear(parseInt(yrRange.value, 10)));
+  addEventListener('keydown', e => {
+    if (e.target && /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName)) return;
+    if (view === 'walk' && /^(Key[WASD]|Arrow(Left|Right|Up|Down)|Shift(Left|Right))$/.test(e.code)) { e.preventDefault(); keys[e.code] = true; return; }
+    const s = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -7, ArrowDown: 7 }[e.key];
+    if (s) { e.preventDefault(); selectIdx(clamp(selected + s, 0, N - 1)); return; }
+    if (e.key === 'PageUp') { e.preventDefault(); selectYear(YR[selected] - 1); }
+    else if (e.key === 'PageDown') { e.preventDefault(); selectYear(YR[selected] + 1); }
+  });
+
+  const pv = new THREE.Vector3();
+  function toScreen(x, y, z, out) {
+    pv.set(x, y, z).applyMatrix4(camera.matrixWorldInverse);
+    if (pv.z > -.1) return false;
+    pv.applyMatrix4(camera.projectionMatrix);
+    out[0] = (pv.x * .5 + .5) * innerWidth; out[1] = (-pv.y * .5 + .5) * innerHeight; return true;
+  }
+  function pickDay(px, py) {
+    camera.updateMatrixWorld();
+    const rc = Math.cos(subject.rotation.z), rs = Math.sin(subject.rotation.z), p0 = [0, 0], p1 = [0, 0];
+    let best = -1, bd = 28;
+    for (let i = 0; i < N; i++) {
+      const c = Math.cos(AA[i]), s = Math.sin(AA[i]), bx = R * c, by = R * s, tx = (R - HH[i]) * c, ty = (R - HH[i]) * s;
+      if (!toScreen(bx * rc - by * rs, bx * rs + by * rc, ZZ[i], p0)) continue;
+      if (!toScreen(tx * rc - ty * rs, tx * rs + ty * rc, ZZ[i], p1)) continue;
+      if (p0[0] < -40 && p1[0] < -40) continue;
+      const vx = p1[0] - p0[0], vy = p1[1] - p0[1], l2 = vx * vx + vy * vy || 1;
+      const t = clamp(((px - p0[0]) * vx + (py - p0[1]) * vy) / l2, 0, 1);
+      const dd = Math.hypot(px - (p0[0] + t * vx), py - (p0[1] + t * vy));
+      if (dd < bd) { bd = dd; best = i; }
+    }
+    if (best >= 0) selectIdx(best);
+  }
+  let down = null;
+  const el = renderer.domElement;
+  el.addEventListener('pointerdown', e => { down = { x: e.clientX, y: e.clientY, moved: false }; });
+  el.addEventListener('pointermove', e => {
+    if (!down) return;
+    if (Math.hypot(e.clientX - down.x, e.clientY - down.y) > 6) { down.moved = true; if (controls.enabled) dragging = true; }
+  });
+  el.addEventListener('pointerup', e => {
+    const d = down; down = null; dragging = false;
+    if (d && !d.moved && view !== 'intro') pickDay(e.clientX, e.clientY);
+  });
+  el.addEventListener('pointercancel', () => { down = null; dragging = false; });
+
+  /* ---------- Personnage : marche à l'intérieur du cylindre ---------- */
+  const charG = new THREE.Group();
+  {
+    const mo = new THREE.MeshStandardMaterial({ color: 0xff6b2c, roughness: .6 });
+    const legs = new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .2, 10), new THREE.MeshStandardMaterial({ color: 0x2a3a5a })); legs.position.y = .1;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(.11, .13, .42, 12), mo); body.position.y = .4;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(.12, 16, 12), new THREE.MeshStandardMaterial({ color: 0xf1c9a5 })); head.position.y = .74;
+    const nose = new THREE.Mesh(new THREE.BoxGeometry(.05, .05, .1), mo); nose.position.set(0, .74, -.13);
+    charG.add(legs, body, head, nose);
+    charG.traverse(o => { if (o.isMesh) o.castShadow = true; });
+    charG.scale.setScalar(1.3); charG.visible = false; subject.add(charG);
+  }
+  const U = new THREE.Vector3(), TV = new THREE.Vector3(), EZ = new THREE.Vector3(0, 0, 1), F = new THREE.Vector3(), Rv = new THREE.Vector3(), D = new THREE.Vector3(), P = new THREE.Vector3(), Q = new THREE.Vector3(), m4 = new THREE.Matrix4();
+  const angLerp = (a, b, t) => a + ((((b - a + Math.PI) % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI) - Math.PI) * t;
+  const HLW = .2;
+  function onLane(a, z) {
+    const q = (z + L / 2) / SLOT;
+    if (Math.abs(q - Math.round(q)) * SLOT < HLW) return true;
+    const x = ((Math.PI / 2 - a) % (Math.PI / 6) + Math.PI / 6) % (Math.PI / 6);
+    return Math.min(x, Math.PI / 6 - x) * R < HLW;
+  }
+  function teleportTo(i) { cA = Math.PI / 2 - MO[i] * Math.PI / 6; cZ = clamp(ZZ[i], -L / 2 + .4, L / 2 - .4); updateWalk(0); }
+  function updateWalk(dt) {
+    subject.updateMatrixWorld();
+    const run = keys.ShiftLeft || keys.ShiftRight;
+    let ix = (fp ? 0 : joyX) + (keys.KeyD || keys.ArrowRight ? 1 : 0) - (keys.KeyA || keys.ArrowLeft ? 1 : 0);
+    let iy = joyY + (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0);
+    if (fp && Math.abs(joyX) > .15) cY -= joyX * 1.8 * dt;
+    const mag = Math.hypot(ix, iy), moving = dt > 0 && mag > .08;
+    U.set(-Math.cos(cA), -Math.sin(cA), 0); TV.set(-Math.sin(cA), Math.cos(cA), 0);
+    if (moving) {
+      if (mag > 1) { ix /= mag; iy /= mag; }
+      F.copy(EZ).multiplyScalar(Math.cos(cY)).addScaledVector(TV, Math.sin(cY));
+      Rv.crossVectors(F, U);
+      D.copy(F).multiplyScalar(iy).addScaledVector(Rv, ix);
+      const dz = D.dot(EZ), dtn = D.dot(TV), sp = run ? 5.5 : 2.8;
+      const st = sp * dt, lo = -L / 2 + .4, hi = L / 2 - .4, nz = clamp(cZ + dz * st, lo, hi), na = cA + dtn * st / R;
+      if (onLane(na, nz)) { cA = na; cZ = nz; }
+      else {
+        const mg = Math.hypot(dz, dtn), tz = clamp(cZ + Math.sign(dz) * mg * st, lo, hi), ta2 = cA + Math.sign(dtn) * mg * st / R;
+        if (Math.abs(dz) >= Math.abs(dtn)) { if (Math.abs(dz) > .05 && onLane(cA, tz)) cZ = tz; else if (Math.abs(dtn) > .05 && onLane(ta2, cZ)) cA = ta2; }
+        else { if (Math.abs(dtn) > .05 && onLane(ta2, cZ)) cA = ta2; else if (Math.abs(dz) > .05 && onLane(cA, tz)) cZ = tz; }
+      }
+      cH = angLerp(cH, Math.atan2(dtn, dz), 1 - Math.exp(-10 * dt));
+      if (!fp && iy > .2 && Math.abs(ix) < .3) cY = angLerp(cY, cH, 1 - Math.exp(-1.5 * dt));
+      U.set(-Math.cos(cA), -Math.sin(cA), 0); TV.set(-Math.sin(cA), Math.cos(cA), 0);
+      const yi = clamp(Math.floor((cZ + L / 2) / SLOT), 0, NY - 1);
+      const xa = ((Math.PI / 2 - cA) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), m = Math.min(11, Math.floor(xa / (Math.PI / 6)));
+      let best = -1, bd = 1e9;
+      for (let i = monthStart[yi * 12 + m], e = monthStart[yi * 12 + m + 1]; i < e; i++) {
+        const da = ((AA[i] - cA + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI, dd = Math.hypot(da * R, ZZ[i] - cZ);
+        if (dd < bd) { bd = dd; best = i; }
+      }
+      if (best >= 0 && best !== selected) { fromWalk = true; selectIdx(best); fromWalk = false; }
+    }
+    P.set(R * Math.cos(cA), R * Math.sin(cA), cZ);
+    F.copy(EZ).multiplyScalar(Math.cos(cH)).addScaledVector(TV, Math.sin(cH));
+    Rv.crossVectors(F, U); Q.copy(F).negate();
+    charG.position.copy(P); charG.quaternion.setFromRotationMatrix(m4.makeBasis(Rv, U, Q));
+    F.copy(EZ).multiplyScalar(Math.cos(cY)).addScaledVector(TV, Math.sin(cY));
+    const camL = fp ? P.clone().addScaledVector(U, 1.15) : P.clone().addScaledVector(U, 1.8).addScaledVector(F, -3.2), tgtL = fp ? camL.clone().addScaledVector(F, 6).addScaledVector(U, 6 * Math.tan(cP)) : P.clone().addScaledVector(U, .8);
+    camera.position.copy(subject.localToWorld(camL));
+    camera.up.copy(U).transformDirection(subject.matrixWorld);
+    camera.lookAt(subject.localToWorld(tgtL));
+  }
+  /* ---------- Étoiles ---------- */
+  { const n = 700, ps = new Float32Array(n * 3), v = new THREE.Vector3();
+    for (let i = 0; i < n; i++) { v.randomDirection().multiplyScalar(130 + Math.random() * 30); ps.set([v.x, v.y, v.z], i * 3); }
+    const sg = new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(ps, 3));
+    scene.add(new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.1, transparent: true, opacity: .85, depthWrite: false })));
+  }
+  /* ---------- Flotte de 5 drones arroseurs autonomes ---------- */
+  const droneProto = new THREE.Group(), NZ = [];
+  {
+    const dm = {
+      lime: new THREE.MeshStandardMaterial({ color: 0x7fbf2a, roughness: .5, metalness: .06 }),
+      cream: new THREE.MeshStandardMaterial({ color: 0xf0eedf, roughness: .5 }),
+      graphite: new THREE.MeshStandardMaterial({ color: 0x2a2e33, roughness: .55, metalness: .3 }),
+      rubber: new THREE.MeshStandardMaterial({ color: 0x15171a, roughness: .85 }),
+      steel: new THREE.MeshStandardMaterial({ color: 0xb9c0c9, roughness: .35, metalness: .8 }),
+      tank: new THREE.MeshStandardMaterial({ color: 0xcfe9e0, roughness: .1, transparent: true, opacity: .28, depthWrite: false }),
+      liquid: new THREE.MeshStandardMaterial({ color: 0x5bc8d9, roughness: .25, transparent: true, opacity: .85 }),
+      red: new THREE.MeshStandardMaterial({ color: 0x5a1010, emissive: 0xff4a3a, emissiveIntensity: 1.4, roughness: .4 }),
+      blade: new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: .45, side: THREE.DoubleSide }),
+      disc: new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: .09, side: THREE.DoubleSide, depthWrite: false })
+    };
+    const dmesh = (geo, mat, sh) => { const o = new THREE.Mesh(geo, mat); o.castShadow = sh !== false; return o; };
+    const strutD = (a, b, r, mat) => { const dv = new THREE.Vector3().subVectors(b, a), o = dmesh(new THREE.CylinderGeometry(r, r, dv.length(), 8), mat); o.position.copy(a).addScaledVector(dv, .5); o.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), dv.clone().normalize()); return o; };
+    const hull = dmesh(new THREE.SphereGeometry(1, 24, 16), dm.lime); hull.scale.set(3, 1.1, 2.6); droneProto.add(hull);
+    const cap = dmesh(new THREE.CylinderGeometry(1.5, 1.7, .25, 6), dm.cream); cap.position.y = 1.05; droneProto.add(cap);
+    const eye = dmesh(new THREE.SphereGeometry(.3, 12, 8), dm.graphite); eye.position.set(3, -.15, 0); droneProto.add(eye);
+    const led = dmesh(new THREE.SphereGeometry(.14, 10, 8), dm.red, false); led.name = 'led'; led.position.set(3.25, -.15, 0); droneProto.add(led);
+    for (let k = 0; k < 6; k++) {
+      const a = k * Math.PI / 3, cx = Math.cos(a), cz = Math.sin(a);
+      const arm = dmesh(new THREE.BoxGeometry(5.2, .3, .5), dm.graphite); arm.position.set(cx * 3.8, .1, cz * 3.8); arm.rotation.y = -a; droneProto.add(arm);
+      const gg = new THREE.Group(); gg.position.set(cx * 6.4, .25, cz * 6.4);
+      const motor = dmesh(new THREE.CylinderGeometry(.42, .5, .7, 14), dm.lime); motor.position.y = .2; gg.add(motor);
+      const hub = new THREE.Group(); hub.name = 'hub'; hub.position.y = .7;
+      [0, Math.PI].forEach(r => { const pv = new THREE.Group(); pv.rotation.y = r; const b = dmesh(new THREE.BoxGeometry(2.1, .04, .4), dm.blade, false); b.position.x = 1.15; b.rotation.x = .25; pv.add(b); hub.add(pv); });
+      const disc = new THREE.Mesh(new THREE.CircleGeometry(2.3, 28), dm.disc); disc.rotation.x = -Math.PI / 2; disc.position.y = .03; hub.add(disc);
+      gg.add(hub); droneProto.add(gg);
+    }
+    const tank = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.4, 2.2, 24, 1, true), dm.tank); tank.position.y = -1.3; droneProto.add(tank);
+    const liq = dmesh(new THREE.CylinderGeometry(1.38, 1.3, 2.1, 20), dm.liquid, false); liq.name = 'liq'; droneProto.add(liq);
+    [-1, 1].forEach(s => {
+      const rail = dmesh(new THREE.CapsuleGeometry(.12, 5.2, 6, 10), dm.rubber); rail.rotation.x = Math.PI / 2; rail.position.set(s * 3.3, -3.8, 0); droneProto.add(rail);
+      [-1.8, 1.8].forEach(z => droneProto.add(strutD(new THREE.Vector3(s * 2.1, -.5, z * .7), new THREE.Vector3(s * 3.3, -3.8, z), .1, dm.graphite)));
+    });
+    const bar = dmesh(new THREE.CylinderGeometry(.1, .1, 8.4, 8), dm.steel); bar.rotation.x = Math.PI / 2; bar.position.y = -3; droneProto.add(bar);
+    [-.7, .7].forEach(x => droneProto.add(strutD(new THREE.Vector3(x, -2.5, 0), new THREE.Vector3(x * .4, -3, 0), .07, dm.graphite)));
+    for (let i = 0; i < 7; i++) { const z = -3.6 + i * 1.2, n = dmesh(new THREE.ConeGeometry(.16, .3, 8), dm.lime, false); n.rotation.x = Math.PI; n.position.set(0, -3.2, z); droneProto.add(n); NZ.push(new THREE.Vector3(0, -3.38, z)); }
+  }
+  const glowTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const g = c.getContext('2d'), gr = g.createRadialGradient(32, 32, 0, 32, 32, 32);
+    gr.addColorStop(0, 'rgba(255,235,210,1)'); gr.addColorStop(.25, 'rgba(255,74,58,.85)'); gr.addColorStop(1, 'rgba(255,40,20,0)'); g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const NDR = 5, DRONES = [], DH = 9.6, PERD = 14, NPD = NZ.length * PERD;
+  const mistMat = new THREE.PointsMaterial({ color: 0xbfeeff, size: .07, transparent: true, opacity: .85, depthWrite: false });
+  for (let k = 0; k < NDR; k++) {
+    const g = droneProto.clone(true); g.scale.setScalar(.1);
+    const hubs = []; g.traverse(o => { if (o.name === 'hub') hubs.push(o); });
+    const spr = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false }));
+    spr.position.set(3.25, -.15, 0); spr.scale.set(0, 0, 1); g.add(spr);
+    const mp = new Float32Array(NPD * 3), mv = new Float32Array(NPD), mx = new Float32Array(NPD), mt = new Float32Array(NPD);
+    for (let i = 0; i < NPD; i++) { const n = NZ[Math.floor(i / PERD)]; mv[i] = 9 + Math.random() * 8; mx[i] = (Math.random() - .5) * 1.4; mt[i] = Math.random() * DH; mp[i * 3] = n.x; mp[i * 3 + 1] = n.y - mt[i]; mp[i * 3 + 2] = n.z; }
+    const mg = new THREE.BufferGeometry(); mg.setAttribute('position', new THREE.BufferAttribute(mp, 3));
+    const mist = new THREE.Points(mg, mistMat); mist.frustumCulled = false; g.add(mist);
+    const led = g.getObjectByName('led'); led.scale.setScalar(0);
+    subject.add(g);
+    DRONES.push({ g, hubs, spr, led, liq: g.getObjectByName('liq'), mg, mp, mv, mx, mt, mist, open: 1, gs: 1.2, level: 1 - k * .17, a: 0, z: 0, init: false, prev: new THREE.Vector3(), f: new THREE.Vector3(0, 0, 1),
+      dir: k % 2 ? -1 : 1, om: .26 + .02 * k, zc: -L / 2 + (k + .5) * L / NDR, per: 70 + 6 * k, ph: k * 1.26, mode: 'patrol', rad: R - 1.35, spin: 1, pa: Math.PI / 2 - (2 * k + 1) * Math.PI / 6, pz: -L / 2 + Math.round((-L / 2 + (k + .5) * L / NDR + L / 2) / SLOT) * SLOT });
+  }
+  DRONES.forEach(d => {
+    const gp = new THREE.Group(), base = new THREE.Mesh(new THREE.CylinderGeometry(.55, .62, .12, 24), new THREE.MeshStandardMaterial({ color: 0x3a444e, roughness: .45, metalness: .7 }));
+    base.rotation.z = Math.PI / 2; base.receiveShadow = true;
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(.48, .035, 8, 32), new THREE.MeshBasicMaterial({ color: 0x5fd8ff, toneMapped: false })); ring.rotation.y = Math.PI / 2; ring.position.x = -.07;
+    gp.add(base, ring); gp.position.set((R - .06) * Math.cos(d.pa), (R - .06) * Math.sin(d.pa), d.pz); gp.rotation.z = d.pa; subject.add(gp);
+  });
+  const P2 = new THREE.Vector3(), U2 = new THREE.Vector3(), dF2 = new THREE.Vector3(), dR = new THREE.Vector3(), m4b = new THREE.Matrix4();
+  const FORM = i => -Math.PI / 2 + (i - 2) * .42;
+  function updateDrone(dt) {
+    droneT += dt;
+    const intro = false;
+    DRONES.forEach((d, i) => {
+      let ta, tz;
+      if (intro) { ta = FORM(i); tz = 0; }
+      else {
+        const closed = mech.target === 0 || mech.open < .6;
+        if (d.mode === 'patrol' && (d.level < .12 || closed)) d.mode = 'return';
+        if (d.mode === 'patrol') { ta = d.ph + d.dir * d.om * droneT; tz = d.zc + (L / NDR) * .45 * Math.sin(6.2832 * droneT / d.per + d.ph); }
+        else { ta = d.pa; tz = d.pz; }
+        if (d.mode === 'return') { const da = ((ta - d.a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI; if (Math.abs(da) * R < .25 && Math.abs(d.z - tz) < .25) d.mode = 'land'; }
+        else if (d.mode === 'land') { d.rad += (R - .52 - d.rad) * (1 - Math.exp(-1.6 * dt)); if (d.rad > R - .55) d.mode = 'parked'; }
+        else if (d.mode === 'parked') { d.rad = R - .52; if (!closed) { d.level = Math.min(1, d.level + dt * .15); if (d.level >= .99) d.mode = 'takeoff'; } }
+        else if (d.mode === 'takeoff') { d.rad += (R - 1.35 - d.rad) * (1 - Math.exp(-1.6 * dt)); if (d.rad < R - 1.3) d.mode = 'patrol'; }
+      }
+      if (!d.init) { d.a = ta; d.z = tz; d.init = true; d.prev.set(1e3, 0, 0); }
+      const kk = 1 - Math.exp(-(intro ? 8 : 1.5) * dt);
+      d.a = angLerp(d.a, ta, kk); d.z += (tz - d.z) * kk;
+      const r = d.rad - (d.mode === 'patrol' ? .03 * Math.sin(droneT * 2 + i) : 0);
+      P2.set(r * Math.cos(d.a), r * Math.sin(d.a), d.z); U2.set(-Math.cos(d.a), -Math.sin(d.a), 0);
+      if (intro) d.f.copy(EZ);
+      else {
+        if (d.prev.x < 1e2) { dF2.copy(P2).sub(d.prev); dF2.addScaledVector(U2, -dF2.dot(U2)); if (dF2.lengthSq() > 1e-9) { dF2.normalize(); d.f.lerp(dF2, 1 - Math.exp(-6 * dt)); } }
+        d.f.addScaledVector(U2, -d.f.dot(U2)); if (d.f.lengthSq() < 1e-6) d.f.set(0, 0, 1); d.f.normalize();
+      }
+      d.prev.copy(P2);
+      dR.crossVectors(d.f, U2); d.g.quaternion.setFromRotationMatrix(m4b.makeBasis(d.f, U2, dR)); d.g.position.copy(P2);
+      d.spin += ((d.mode === 'parked' ? 0 : 1) - d.spin) * (1 - Math.exp(-2 * dt));
+      d.hubs.forEach((h, j) => { h.rotation.y += (j % 2 ? -1 : 1) * 60 * d.spin * dt; });
+      d.liq.scale.y = Math.max(.001, d.level); d.liq.position.y = -2.35 + 2.1 * d.level / 2;
+      const op = d.open, eb = op <= 0 ? 0 : 1 + 2.70158 * Math.pow(op - 1, 3) + 1.70158 * Math.pow(op - 1, 2);
+      d.gs += ((intro ? 3.4 : 1.2) - d.gs) * (1 - Math.exp(-3 * dt));
+      const sz = d.gs * eb * (1 + .12 * Math.sin(droneT * 3 + i));
+      d.spr.scale.set(sz, sz, 1); d.led.scale.setScalar(op > .05 ? 1 : 0);
+      d.mist.visible = sprayOn && d.mode === 'patrol';
+      if (d.mist.visible) {
+        for (let q = 0; q < NPD; q++) { d.mt[q] += d.mv[q] * dt; if (d.mt[q] > DH) d.mt[q] -= DH; const n = NZ[Math.floor(q / PERD)]; d.mp[q * 3] = n.x + d.mx[q] * d.mt[q] * .3; d.mp[q * 3 + 1] = n.y - d.mt[q]; }
+        d.mg.attributes.position.needsUpdate = true;
+        d.level = Math.max(0, d.level - dt * .02); waterAt(d.a, d.z, dt);
+      }
+    });
+  }
+  /* ---------- Intro cinématique : la Terre, l’ouverture du cylindre, puis 27 années ---------- */
+  let introT = 0, introDone = false;
+  const introEl = $('intro'), introTxt = $('introTxt'), introTitle = $('introTitle'), introSub = $('introSub'), introYear = $('introYear');
+  const ILINES = [[.6, 2.6, 'Quelque part dans l’espace…'], [3.4, 2.8, 'au-dessus de la Terre,'], [6.2, 3.4, 'un cylindre habité tourne en silence.']];
+  const sm = x => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, mixA = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
+  const iRings = [];
+  for (let k = 0; k <= NY; k++) {
+    const g = new THREE.CylinderGeometry(R - .04, R - .04, .16, 64, 1, true); g.rotateX(Math.PI / 2);
+    const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: 0x5fd8ff, transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+    m.position.z = -L / 2 + k * SLOT; m.visible = false; subject.add(m); iRings.push(m);
+  }
+  function finishIntro() {
+    if (introDone) return; introDone = true;
+    introEl.classList.add('out'); setTimeout(() => { introEl.style.display = 'none'; }, 1000);
+    iRings.forEach(m => { m.visible = false; }); mech.target = 1; fp = true; setView('walk'); updateUI();
+  }
+  $('introSkip').addEventListener('click', finishIntro);
+  $('vMech').addEventListener('click', () => { mech.target = mech.target ? 0 : 1; updateUI(); });
+  function updateIntro(dt) {
+    introT += dt; const t = introT;
+    const act = ILINES.find(l => t >= l[0] && t < l[0] + l[1]);
+    if (act) introTxt.textContent = act[2]; introTxt.classList.toggle('on', !!act);
+    introEl.style.background = 'rgba(2,4,6,' + (t < 2.2 ? 1 - .55 * sm(t / 2.2) : t < 7 ? .45 : .45 * (1 - sm((t - 7) / 2))).toFixed(3) + ')';
+    mech.target = t >= 7 ? 1 : 0;
+    if (t > 17) { introTitle.classList.add('on'); introSub.classList.add('on'); }
+    subject.rotation.z = .9 * (1 - sm(t / 7.5));
+    let pos, look, cz = -99;
+    if (t < 7.5) { pos = mixA([-14, -12, -46], [-26, 15, -38], sm(t / 7.5)); look = [0, 0, 0]; }
+    else if (t < 10.5) { const k = sm((t - 7.5) / 3); pos = mixA([-26, 15, -38], [0, -.6, -31], k); look = mixA([0, 0, 0], [0, -.8, 0], k); }
+    else if (t < 16.6) { const u = sm((t - 10.5) / 6.1); cz = -31 + 50.5 * u; pos = [0, -.6 - .3 * Math.sin(u * 3), cz]; look = [0, -1.6, cz + 12]; }
+    else { const k = sm((t - 16.6) / 3); pos = mixA([0, -.6, 19.5], [0, 1.4, 24], k); look = [0, -2.5, 0]; }
+    camera.position.set(pos[0], pos[1], pos[2]); camera.up.set(0, 1, 0); camera.lookAt(look[0], look[1], look[2]);
+    const showY = cz > -L / 2 - 2;
+    if (showY) introYear.textContent = Y0 + clamp(Math.floor((cz + L / 2) / SLOT), 0, NY - 1);
+    introYear.classList.toggle('on', showY);
+    iRings.forEach(m => { const a = cz > -90 && cz > m.position.z ? .25 + .75 * Math.max(0, 1 - (cz - m.position.z) / 5) : 0; m.material.opacity = a; m.visible = a > .01; });
+    if (t > 20) finishIntro();
+  }
+/* ---------- Plantes : elles poussent, et verdissent quand un drone les arrose ---------- */
+  const water = new Float32Array(N), wq = new Int8Array(N).fill(-1);
+  for (let i = 0; i < N; i++) water[i] = BK[i] === 2 ? 0 : .12 + .38 * mulberry(i * 7919 + 13)();
+  const pGeoP = new THREE.ConeGeometry(.5, 1, 5); pGeoP.rotateZ(Math.PI / 2); pGeoP.translate(-.5, 0, 0);
+  const plants = new THREE.InstancedMesh(pGeoP, new THREE.MeshStandardMaterial({ roughness: .8 }), N * 2);
+  plants.frustumCulled = false; subject.add(plants);
+  const pObj = new THREE.Object3D(), pCol = new THREE.Color(), cDry = new THREE.Color(0x9a7a38), cGrn = new THREE.Color(0x4fe04a);
+  function setPlant(i) {
+    const w = water[i], h = BK[i] === 2 ? 0 : .05 + .22 * w, wd = .05 + .06 * w;
+    pCol.copy(cDry).lerp(cGrn, Math.min(1, w * 1.15));
+    for (let k = 0; k < 2; k++) {
+      pObj.position.set(R * Math.cos(AA[i]), R * Math.sin(AA[i]), ZZ[i] + (k ? .12 : -.12)); pObj.rotation.set(0, 0, AA[i]);
+      pObj.scale.set(Math.max(h, .0001), wd, wd); pObj.updateMatrix(); plants.setMatrixAt(i * 2 + k, pObj.matrix); plants.setColorAt(i * 2 + k, pCol);
+    }
+    wq[i] = Math.round(w * 10);
+  }
+  for (let i = 0; i < N; i++) setPlant(i);
+  plants.instanceMatrix.needsUpdate = true; if (plants.instanceColor) plants.instanceColor.needsUpdate = true;
+  let plantDirty = false, plantT = 0;
+  function waterAt(a, z, dt) {
+    const yi = Math.floor((z + L / 2) / SLOT); if (yi < 0 || yi >= NY) return;
+    const xa = ((Math.PI / 2 - a) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI), m = Math.min(11, Math.floor(xa / (Math.PI / 6)));
+    for (let i = monthStart[yi * 12 + m], e = monthStart[yi * 12 + m + 1]; i < e; i++) {
+      if (BK[i] === 2) continue;
+      const da = ((AA[i] - a + Math.PI) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI) - Math.PI, dd = Math.hypot(da * R, ZZ[i] - z);
+      if (dd < .9) { water[i] = Math.min(1, water[i] + dt * .7 * (1 - dd / .9)); if (Math.round(water[i] * 10) !== wq[i]) { setPlant(i); plantDirty = true; } }
+    }
+  }
+  function updatePlants(dt) {
+    plantT += dt;
+    if (plantT > 2) { plantT = 0; for (let i = 0; i < N; i++) { if (BK[i] === 2) continue; water[i] = Math.max(.08, water[i] - .01); if (Math.round(water[i] * 10) !== wq[i]) { setPlant(i); plantDirty = true; } } }
+    if (plantDirty) { plants.instanceMatrix.needsUpdate = true; if (plants.instanceColor) plants.instanceColor.needsUpdate = true; plantDirty = false; }
+  }
+
+  /* ---------- Cycle jour / nuit + lampes de culture violettes ---------- */
+  let dayT = 30, lightLabel = '';
+  const sunTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), gr = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    gr.addColorStop(0, 'rgba(255,250,225,1)'); gr.addColorStop(.18, 'rgba(255,225,140,.75)'); gr.addColorStop(1, 'rgba(255,180,60,0)'); g.fillStyle = gr; g.fillRect(0, 0, 128, 128);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; })();
+  const sunBall = new THREE.Mesh(new THREE.SphereGeometry(9, 32, 24), new THREE.MeshBasicMaterial({ color: 0xfff3c4, toneMapped: false })); scene.add(sunBall);
+  const sunGlow = [95, 230].map(sz => { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false })); sp.scale.set(sz, sz, 1); scene.add(sp); return sp; });
+  const tubeG = new THREE.CylinderGeometry(.1, .1, L - 1.6, 12, 1, true); tubeG.rotateX(Math.PI / 2);
+  const tube = new THREE.Mesh(tubeG, new THREE.MeshBasicMaterial({ color: 0x222018, side: THREE.DoubleSide, toneMapped: false })); subject.add(tube);
+  const tubeHG = new THREE.CylinderGeometry(.5, .5, L - 1.6, 16, 1, true); tubeHG.rotateX(Math.PI / 2);
+  const tubeHalo = new THREE.Mesh(tubeHG, new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: .1, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); subject.add(tubeHalo);
+  const sunLights = [-12, 0, 12].map(z => { const pl = new THREE.PointLight(0xfff0cc, 0, 34, 1.6); pl.position.set(0, 0, z); subject.add(pl); return pl; });
+  const hemi = scene.children.find(o => o.isHemisphereLight), violet = new THREE.Color(0xb050ff), white = new THREE.Color(0xffffff), moonC = new THREE.Color(0x7d93d6), sunC = new THREE.Color(0xfff1d6);
+  const lampMat = new THREE.MeshBasicMaterial({ color: 0x222228, toneMapped: false });
+  const lamps = new THREE.InstancedMesh(new THREE.SphereGeometry(.14, 10, 8), lampMat, NY * 12);
+  { const d = new THREE.Object3D(); let n = 0;
+    for (let k = 0; k < NY; k++) for (let m = 0; m < 12; m++) { const a = Math.PI / 2 - m * Math.PI / 6; d.position.set((R - 1.75) * Math.cos(a), (R - 1.75) * Math.sin(a), -L / 2 + (k + .5) * SLOT); d.updateMatrix(); lamps.setMatrixAt(n++, d.matrix); }
+    lamps.frustumCulled = false; subject.add(lamps); }
+  function updateDay(dt) {
+    dayT += dt; const th = dayT * 2 * Math.PI / 120, sn = Math.sin(th);
+    const so = mech.open * mech.open * (3 - 2 * mech.open);
+    const dl = Math.max(0, Math.min(1, (sn + .25) / .5)), eff = dl * so, lampA = Math.max(0, Math.min(1, 1 - eff * 1.6));
+    sunLight.position.set(15 * Math.cos(th), 15 * sn, 26);
+    sunLight.color.copy(moonC).lerp(sunC, Math.min(1, dl * 1.3));
+    sunLight.intensity = 3.2 * (.3 + .7 * so) * (.06 + .94 * dl);
+    if (hemi) hemi.intensity = .22 + .33 * dl * (.4 + .6 * so);
+    const mt = shellMesh.material; mt.emissive.copy(white).lerp(violet, lampA); mt.emissiveIntensity = (.1 + .3 * eff) + .55 * lampA;
+    lampMat.color.setRGB(.14, .12, .2).lerp(violet, lampA).multiplyScalar(1 + .25 * Math.sin(dayT * 3) * lampA);
+    sunBall.position.set(105 * Math.cos(th), 105 * sn, 182); sunBall.material.color.setRGB(1, .55 + .4 * dl, .25 + .55 * dl);
+    sunGlow.forEach(g => { g.position.copy(sunBall.position); g.material.opacity = .35 + .65 * dl; });
+    tube.material.color.setRGB(.2, .18, .14).lerp(white, eff); tubeHalo.material.opacity = .06 + .5 * eff;
+    sunLights.forEach(pl => { pl.intensity = 60 * eff; });
+    const lb = lampA > .6 ? (so < .5 ? 'éclairage artificiel' : 'nuit · lampes de culture') : dl > .6 ? 'jour' : 'crépuscule';
+    if (lb !== lightLabel) { lightLabel = lb; updateUI(); }
+  }
+
+  /* ---------- Ambiance sonore (synthétisée, sons audibles sur haut-parleur de téléphone) ---------- */
+  const aud = { ctx: null, master: null, on: true, ok: false, moving: false, el: null };
+  function chime() {
+    const c = aud.ctx; if (!aud.on) return;
+    [660, 880].forEach((f, i) => { const o = c.createOscillator(), g = c.createGain(), t0 = c.currentTime + i * .12; o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(.3, t0 + .02); g.gain.exponentialRampToValueAtTime(.001, t0 + .4); o.connect(g); g.connect(aud.master); o.start(t0); o.stop(t0 + .45); });
+  }
+  function initAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
+    if (!aud.ctx) {
+      const c = aud.ctx = new AC(), comp = c.createDynamicsCompressor(); comp.connect(c.destination);
+      aud.master = c.createGain(); aud.master.gain.value = aud.on ? .9 : 0; aud.master.connect(comp);
+      const buf = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), ch = buf.getChannelData(0); for (let i = 0; i < ch.length; i++) ch[i] = Math.random() * 2 - 1;
+      const noise = c.createBufferSource(); noise.buffer = buf; noise.loop = true;
+      aud.windBP = c.createBiquadFilter(); aud.windBP.type = 'bandpass'; aud.windBP.frequency.value = 700; aud.windBP.Q.value = .7;
+      aud.windG = c.createGain(); aud.windG.gain.value = 0; noise.connect(aud.windBP); aud.windBP.connect(aud.windG); aud.windG.connect(aud.master); noise.start();
+      const pre = c.createGain(); pre.gain.value = .1; const lp = c.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1600;
+      [180, 182.5, 270, 273.5, 360].forEach(f => { const o = c.createOscillator(); o.type = 'sawtooth'; o.frequency.value = f; o.connect(pre); o.start(); });
+      aud.humG = c.createGain(); aud.humG.gain.value = 0; pre.connect(lp); lp.connect(aud.humG); aud.humG.connect(aud.master);
+      const pre2 = c.createGain(); pre2.gain.value = .15; const mlp = c.createBiquadFilter(); mlp.type = 'lowpass'; mlp.frequency.value = 700;
+      aud.mechOsc = c.createOscillator(); aud.mechOsc.type = 'square'; aud.mechOsc.frequency.value = 72; const o2 = c.createOscillator(); o2.type = 'sawtooth'; o2.frequency.value = 144;
+      aud.mechOsc.connect(pre2); o2.connect(pre2); aud.mechOsc.start(); o2.start();
+      aud.mechG = c.createGain(); aud.mechG.gain.value = 0; pre2.connect(mlp); mlp.connect(aud.mechG); aud.mechG.connect(aud.master);
+    }
+    if (aud.ctx.state !== 'running') aud.ctx.resume().then(() => { aud.ok = aud.ctx.state === 'running'; if (aud.ok) chime(); updateUI(); }).catch(() => {});
+    else if (!aud.ok) { aud.ok = true; chime(); updateUI(); }
+    if (!aud.el) { try { aud.el = new Audio('data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEARKwAAIhYAQACABAAZGF0YQAAAAA='); aud.el.loop = true; aud.el.play().catch(() => {}); } catch (e) {} }
+  }
+  function thump(f0, dur, vol) {
+    const c = aud.ctx, o = c.createOscillator(), g = c.createGain(); o.type = 'triangle';
+    o.frequency.setValueAtTime(f0, c.currentTime); o.frequency.exponentialRampToValueAtTime(55, c.currentTime + dur);
+    g.gain.setValueAtTime(vol, c.currentTime); g.gain.exponentialRampToValueAtTime(.001, c.currentTime + dur);
+    o.connect(g); g.connect(aud.master); o.start(); o.stop(c.currentTime + dur);
+  }
+  function updateAudio(dt) {
+    const c = aud.ctx; if (!c || c.state !== 'running') return; const t = c.currentTime;
+    const moving = mech.open !== mech.target;
+    if (moving !== aud.moving) { aud.moving = moving; thump(moving ? 240 : 160, .6, .9); }
+    const flying = DRONES.reduce((n, d) => n + (d.mode === 'parked' ? 0 : 1), 0);
+    aud.humG.gain.setTargetAtTime(Math.min(.5, flying * .1) * (.35 + .65 * Math.min(1, mech.open * 1.5)), t, .4);
+    aud.windG.gain.setTargetAtTime((moving ? .5 : 0) + mech.open * .07, t, .25);
+    aud.windBP.frequency.setTargetAtTime(500 + 900 * mech.open + (moving ? 400 * Math.sin(t * 2) : 0), t, .3);
+    aud.mechG.gain.setTargetAtTime(moving ? .35 : 0, t, .12);
+    aud.mechOsc.frequency.setTargetAtTime(70 + 40 * mech.open, t, .2);
+  }
+  ['pointerup', 'keydown', 'touchend', 'click'].forEach(ev => addEventListener(ev, initAudio, { passive: true }));
+  $('vSnd').addEventListener('click', () => { aud.on = !aud.on; initAudio(); if (aud.master) { aud.master.gain.setTargetAtTime(aud.on ? .9 : 0, aud.ctx.currentTime, .05); if (aud.on && aud.ok) chime(); } updateUI(); });
+
+  /* ---------- Navigation : recherche de date, plan année × mois, filtres d’actualité ---------- */
+  const MFRn = ['janvier', 'fevrier', 'mars', 'avril', 'mai', 'juin', 'juillet', 'aout', 'septembre', 'octobre', 'novembre', 'decembre'];
+  const dateIn = $('dateIn'), dateMsg = $('dateMsg');
+  function parseDate(str) {
+    const t = str.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/^(aller au|le)\s+/, '').replace(/\./g, ' ').replace(/\s+/g, ' ').trim();
+    let r, d = 1, m = 1, y;
+    if ((r = t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) { y = +r[1]; m = +r[2]; d = +r[3]; }
+    else if ((r = t.match(/^(\d{1,2})[\/\- ](\d{1,2})[\/\- ](\d{4})$/))) { d = +r[1]; m = +r[2]; y = +r[3]; }
+    else if ((r = t.match(/^(\d{1,2})(?:er)? ([a-z]+) (\d{4})$/))) { d = +r[1]; y = +r[3]; m = MFRn.findIndex(n => r[2].length >= 3 && n.startsWith(r[2])) + 1; }
+    else if ((r = t.match(/^([a-z]+) (\d{4})$/))) { y = +r[2]; m = MFRn.findIndex(n => r[1].length >= 3 && n.startsWith(r[1])) + 1; }
+    else if ((r = t.match(/^(\d{4})$/))) { y = +r[1]; }
+    else return null;
+    if (!(y >= Y0 && y < Y0 + NY) || m < 1 || m > 12 || d < 1 || d > daysIn(y, m - 1)) return null;
+    return [y, m, d];
+  }
+  function goDate() {
+    const r = parseDate(dateIn.value);
+    if (!r) { dateMsg.textContent = 'Date non reconnue (2000–2026). Exemple : 14 juillet 2025'; return; }
+    dateMsg.textContent = ''; selectIdx(dayIndex(r[0], r[1] - 1, r[2]));
+  }
+  $('dateGo').addEventListener('click', goDate);
+  dateIn.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); goDate(); } });
+
+  const gridC = $('gridMap'), gctx = gridC.getContext('2d'), GW = 270, GH = 172, GL = 30, GT = 10, CW = 20, RH2 = 6;
+  function drawGrid() {
+    const g = gctx; g.clearRect(0, 0, GW, GH); g.font = '7px system-ui,sans-serif'; g.fillStyle = '#7d8a82';
+    'JFMAMJJASOND'.split('').forEach((ch, m) => g.fillText(ch, GL + m * CW + 8, 7));
+    for (let yi = 0; yi < NY; yi++) {
+      if (yi % 5 === 0 || yi === NY - 1) { g.fillStyle = '#7d8a82'; g.fillText(String(Y0 + yi), 2, GT + yi * RH2 + 5); }
+      for (let m = 0; m < 12; m++) { g.fillStyle = BK[monthStart[yi * 12 + m]] === 2 ? '#16382a' : (Y0 + yi === 2025 ? '#3fae52' : '#2a7a3a'); g.fillRect(GL + m * CW + 1, GT + yi * RH2 + 1, CW - 2, RH2 - 2); }
+    }
+    g.strokeStyle = '#ff6b2c'; g.lineWidth = 1.5; g.strokeRect(GL + MO[selected] * CW + .5, GT + (YR[selected] - Y0) * RH2 + .5, CW - 1, RH2 - 1);
+  }
+  gridC.addEventListener('click', e => {
+    const r = gridC.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * GW, y = (e.clientY - r.top) / r.height * GH;
+    const m = Math.floor((x - GL) / CW), yi = Math.floor((y - GT) / RH2); if (m < 0 || m > 11 || yi < 0 || yi >= NY) return;
+    selectIdx(dayIndex(Y0 + yi, m, Math.min(DD[selected], daysIn(Y0 + yi, m))));
+  });
+
+  let newsFilter = '';
+  function nextNews(dir, inc) {
+    const base = dayIndex(2025, 0, 1), end = dayIndex(2025, 11, 31), ok = i => { const c = dayInfo(i).c; return newsFilter ? c === newsFilter : c !== 'Repère'; };
+    let i = YR[selected] === 2025 ? selected : (dir > 0 ? base - 1 : end + 1);
+    if (inc && YR[selected] === 2025 && ok(i)) return;
+    for (let n = 0; n < 366; n++) { i += dir; if (i < base) i = end; if (i > end) i = base; if (ok(i)) { selectIdx(i); return; } }
+  }
+  const chipsEl = $('chips');
+  ['Tout', 'Monde', 'France', 'Éco', 'Sport', 'Culture', 'Climat', 'Repère'].forEach(c => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'chip2'; b.textContent = c; b.setAttribute('aria-pressed', String(c === 'Tout'));
+    if (CATC[c]) b.style.setProperty('--cc', CATC[c]);
+    b.addEventListener('click', () => {
+      newsFilter = c === 'Tout' ? '' : c;
+      chipsEl.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String((x.textContent === 'Tout' ? '' : x.textContent) === newsFilter)));
+      if (newsFilter) nextNews(1, true);
+    });
+    chipsEl.appendChild(b);
+  });
+  $('newsPrev').addEventListener('click', () => nextNews(-1)); $('newsNext').addEventListener('click', () => nextNews(1));
+
+  let lx = 0;
+  el.addEventListener('pointerdown', e => { lx = e.clientX; ly = e.clientY; });
+  el.addEventListener('pointermove', e => { if (view === 'walk' && down) { cY -= (e.clientX - lx) * .006; lx = e.clientX; if (fp) { cP = clamp(cP - (e.clientY - ly) * .004, -.6, 1.2); } ly = e.clientY; } });
+  addEventListener('keyup', e => { delete keys[e.code]; });
+  addEventListener('blur', () => { keys = {}; });
+  {
+    const joy = $('joy'), knob = joy.firstElementChild; let jid = null;
+    const jm = e => {
+      const r = joy.getBoundingClientRect(); let dx = (e.clientX - r.left - r.width / 2) / (r.width / 2), dy = (e.clientY - r.top - r.height / 2) / (r.height / 2);
+      const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; }
+      joyX = dx; joyY = -dy; knob.style.transform = 'translate(' + dx * 36 + 'px,' + dy * 36 + 'px)';
+    };
+    joy.addEventListener('pointerdown', e => { jid = e.pointerId; joy.setPointerCapture(jid); jm(e); e.preventDefault(); });
+    joy.addEventListener('pointermove', e => { if (e.pointerId === jid) jm(e); });
+    const je = e => { if (e.pointerId !== jid) return; jid = null; joyX = joyY = 0; knob.style.transform = ''; };
+    joy.addEventListener('pointerup', je); joy.addEventListener('pointercancel', je);
+  }
+
+  let rt = 0;
+  addEventListener('resize', () => {
+    clearTimeout(rt);
+    rt = setTimeout(() => {
+      renderer.setSize(innerWidth, innerHeight);
+      camera.aspect = innerWidth / innerHeight;
+      if (view === 'inside') camera.fov = insideFov();
+      else {
+        const v = THREE.MathUtils.degToRad(camera.fov / 2);
+        const h = Math.atan(Math.tan(v) * Math.min(1, camera.aspect));
+        const dist = sphere.radius / Math.sin(h) * 1.08;
+        controls.minDistance = dist * 0.18; controls.maxDistance = dist * 1.9;
+      }
+      camera.updateProjectionMatrix(); applyViewOffset();
+    }, 60);
+  });
+
+  let last = 0;
+  renderer.setAnimationLoop(t => {
+    const dt = last ? Math.min(.05, (t - last) / 1000) : 0; last = t;
+    if (centerGoal !== null) {
+      const df = centerGoal - subject.rotation.z;
+      if (Math.abs(df) < .003 || reduce) { subject.rotation.z = centerGoal; centerGoal = null; }
+      else subject.rotation.z += df * .15;
+    } else if (dir !== 0 && !dragging) {
+      subject.rotation.z += dir * SPEEDS[speedIdx] * dt;
+    }
+    if (view === 'walk') updateWalk(dt);
+    if (view === 'intro') updateIntro(dt);
+    updateMech(dt); updateEarth(dt); updateDay(dt); updatePlants(dt); updateAudio(dt);
+    updateDrone(dt);
+    if (controls.enabled) controls.update();
+    renderer.render(scene, camera);
+  });
+
+  /* ---------- Lecteur de corrélations entre articles : 5 étapes, checklist A → B, 17 types ---------- */
+  {
+    const nz = s => String(s == null ? '' : s).split('').map(ch => {
+      if (/\s/.test(ch)) return ' ';
+      const c = ch.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return c ? c[0] : ' ';
+    }).join('').replace(/[’‘`ʼ]/g, "'");
+    const esR = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const comp = str => str.split('|').map(p => p.trim()).filter(Boolean).map(p => {
+      const end = p.endsWith('_'), w = end ? p.slice(0, -1) : p;
+      return { w, re: new RegExp('(^|[^a-z0-9])(' + esR(w) + ')' + (end ? '(?![a-z0-9])' : ''), 'g') };
+    });
+    const find = (t, L) => { const out = []; for (const o of L) { o.re.lastIndex = 0; let m; while ((m = o.re.exec(t))) out.push({ w: o.w, i: m.index + m[1].length, n: m[2].length }); } return out; };
+    const wordAt = (txt, i, n) => { let j = i + n; while (j < txt.length && /[\p{L}\d-]/u.test(txt[j])) j++; return txt.slice(i, j); };
+    const H = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+    const uniq = a => [...new Set(a)];
+    const inter = (x, y) => [...x].filter(v => y.has(v));
+
+    /* --- Lexiques (forme sans accents ; « _ » = fin de mot) --- */
+    const CAUS_S = comp("en raison d|a cause d|a la suite d|suite a|en reaction|en reponse|en represailles|riposte|face a|face aux|provoque|entraine|conduit a|a conduit|debouche|explique|c'est pourquoi|resulte|consequence|grace a|faute d|pousse|declenche|du fait d|sous la pression|sous peine d|pour contrer|afin d|donc_|car_|parce qu|puisque|fait douter|fait chuter|met fin|reagi|repond|pour cause|a mene|motive|justifi|vise a|destine a|pour repondre|ce qui provoque|en signe de|prive de");
+    const CAUS_W = comp("apres_|au lendemain|dans ce contexte|alors que|tandis que|depuis_|malgre|peu apres|en pleine|a l'issue|dans la foulee|sur fond d|avant de|quelques semaines apres|ans apres");
+    const AX = {
+      reg: { label: 'Réglementaire / juridique', short: 'Juridique', col: '#b9a4ff', L: comp("loi_|lois_|legal|juridi|decret|tribunal|cour_|justice|juge|proces|condamn|coupable|inelig|enquete|interdi|autoris|restrei|reglement|regle_|regles_|constitution|promulg|texte_|amende|sanction|embargo|export|controle|traite_|penal|detournement|execution provisoire|frein a la dette|projet de loi|exemption|de minimis|peine_|vote de confiance|vote_|normes|droit international|plainte|arrestation|droits de douane") },
+      eco: { label: 'Économique', short: 'Éco', col: '#ffc857', L: comp("econom|bourse|marche|douane|tarif|croissance|pib_|recession|inflation|taux|banque|fed_|bce_|investiss|milliard|dollar|euros_|prix_|cout|commerc|entreprise|rachat|budget|impot|depense|financ|valeur|nvidia|petrole|energie|electricite|puce|terres rares|emploi|dette|salaire|chomage|penurie|industri|wall street|soldes|acier|aluminium|automobile|voiture|exportation|importation|fiscal|moody|resultats|seance|investisseur|minerais|ressources|stargate|sous pression") },
+      soc: { label: 'Social', short: 'Social', col: '#7ce38b', L: comp("population|habitant|victime|morts_|meurtri|tue_|tues_|tuee|blesse|survivant|famille|manifest|greve|protest|sante|hopital|ecole|scolaire|pauvre|famine|migra|expuls|refugi|civil|otage|communaute|jeunes|moins de 16 ans|enfant|camp de vacances|medicaid|social|logement|residenti|diversite|musulman|antisemit|raids|citoyen|emeute|syndicat|retraite|quartier|passager|deplace|evacu|aide etrangere|sinistr|hommages|personnes|universite|soins") },
+      geo: { label: 'Géopolitique', short: 'Géopo', col: '#6ec1ff', L: comp("guerre|armee|militaire|frappe|missile|drone|otan_|onu_|sommet|alliance|diplomat|paix|cessez-le-feu|treve|invasion|nucleaire|defense|sanction|frontiere|frontali|conflit|offensive|bombard|souverain|ambassad|reconnai|puissance|g7_|g20_|ocs_|geopoliti|coalition des volontaires|garanties de securite|securite|pourparler|negoci|annexion|territoire|blocus|dissuasion|otages|terroris|attentat|etat islamique|occupation|rival|allie|alliance|etat de palestine|rapprochement|declaration commune|pression|isolement|influence") },
+      disc: { label: 'Discours / image / opinion', short: 'Discours', col: '#e59bff', L: comp("discours|declar|annonc|affirme|menace|accuse|critique|traite de|dispute|vif_|tendu|image|symbol|hommage|opinion|sondage|media|journaliste|reseaux sociaux|tiktok|influenceur|polemique|scandale|inquiet|s'inquiete|craint|crainte|angoisse|celebr|prix nobel|sacre|historique|election|elu_|elue_|campagne|populaire|signalgate|reagi|denonce|appel|promet|evoque|rebaptise|message|communique|bras de fer|s'en prend|propagande|recit|dictateur|soutien|condamne publiquement|salue") }
+    };
+    const AXK = Object.keys(AX);
+    const STAGES = [
+      { id: 'alerte', label: 'Alerte / fait initial', role: 'pose le problème', L: comp("menace|inquiet|alerte|craint|crainte|risque|tension|escalade|pression|avertit|se prepare|veille_|attaque|attentat|seisme|incendie|feu_|feux_|crue|ouragan|collision|s'ecrase|panne|famine|canicule|vague de chaleur|frappe|invasion|offensive|progresse|assassin|cambriolage|plonge|chute|s'effondre|recule|crise|dispute|vif echange|scandale|meurt|tue_|durcit|sanctions") },
+      { id: 'decision', label: 'Décision', role: 'apporte une réponse / décide', L: comp("annonce|signe|decide|adopte|vote_|promulg|nomme|elu_|elue_|approuve|lance|impose|accepte|valide|reconnai|sanctionne|interdit|accord|conclu|investiture|prete serment|demission|limog|envoie|choisit|condamn|autorise|bloque|engage|rebaptise|propose|declaration commune") },
+      { id: 'application', label: 'Application', role: 'met en œuvre', L: comp("en vigueur|applique|debut|ouverture|s'ouvre|commence|mise en oeuvre|premiers decrets|deploi|deploie|effectif|se tient|s'arrete|paralys|coupe_|doivent") },
+      { id: 'reaction', label: 'Réaction', role: 'réagit ou conteste', L: comp("riposte|reagi|reaction|reponse|represailles|manifest|proteste|denonce|conteste|rejet|suspend|pause|recul|report|annule|retablit|repond|pressent|s'inquiete|reprend|quitte|face a|face aux|rapprochement") },
+      { id: 'bilan', label: 'Bilan', role: 'tire le bilan / les effets', L: comp("bilan|met fin|fin du|fin de|dix ans|ans apres|hommage|resultat|depasse|termine|obseques|plus long|libere|liberation|remporte|sacre|victoire|confirme|aucun survivant|tombe|perd_|perd le") }
+    ];
+    const TONES = [
+      ['Dramatique', comp("mort|meurtri|tue_|tues_|drame|devast|catastroph|massacre|attaque|plonge|s'effondre|chute|ravage|paralys|famine|angoisse|aucun survivant|geant|massive|massif|violent|terror")],
+      ['Conflictuel', comp("vif_|tendu|dispute|bras de fer|s'en prend|menace|accuse|escalade|riposte|guerre|traite de|dictateur|affront|offensive|frappe|sanction|pression")],
+      ['Institutionnel', comp("sommet|accord|signe|conclu|adopte|promulg|nomme|elu_|elue_|conference|assemblee|ceremonie|officiel|vote_|congres|gouvernement|ministre|president|parlement|declaration commune")],
+      ['Valorisant', comp("sacre|remporte|record|premier_|premiere_|victoire|recompens|prix_|celebr|triomphe")],
+      ['Prudent / incertain', comp("pourrait|envisage|evoque|possible|craint|sans annoncer|incertain|se donne|attend|se prepare|veille_|s'apprete|aurait|selon_")]
+    ];
+    const SUB = {
+      militaire: comp("militaire|armee|frappe|missile|drone|bombard|offensive|guerre|defense|soldat|garde nationale|marines|operation_|sous-marin|pentagone|departement de la guerre|otan_|base_|cessez-le-feu|treve|invasion|arme_|armes_|bombardier|chefs militaires|defile militaire"),
+      diplomatique: comp("sommet|diplomat|accord|negoci|pourparler|rencontre|entretien|visite|cessez-le-feu|treve|paix|reconnai|onu_|g7_|g20_|ocs_|ambassad|declaration commune|alliance|recu_|recus_|recoit|reunion|coalition|garanties|concert|telephone|visioconference|plan trump|mediation|bureau ovale|rapprochement"),
+      reglementaire: comp("loi_|lois_|decret|tribunal|cour_|justice|juge|condamn|inelig|interdi|autoris|restrei|reglement|sanction|embargo|export|controle|amende|promulg|exemption|douane|frein a la dette|projet de loi|texte_|regles_"),
+      technologique: comp("ia_|intelligence artificielle|puce|nvidia|deepseek|stargate|numerique|tiktok|reseaux sociaux|plateforme|robot|semi-conducteur|techno|satellite|cyber|modele d'ia|algorithme|apple|openai|h20|logiciel|internet"),
+      economique: AX.eco.L,
+      humanitaire: comp("morts_|victimes|civil|otage|famine|blesse|survivant|refugi|deplace|hopital|aide humanitaire|sinistr|evacu|bilan|penurie|panne|detruit|emportant|aide etrangere|usaid|sante|aucun survivant"),
+      symbolique: comp("symbol|hommage|historique|premier_|premiere_|ceremonie|obseques|defile|investiture|reconnai|anniversaire|dix ans|prix_|couronne|pape_|record|embleme|sacre|nobel|fete nationale|drapeau|louvre|memoire|plus long")
+    };
+    const SUBL = { geographique: 'géographique', militaire: 'militaire', diplomatique: 'diplomatique', reglementaire: 'réglementaire', technologique: 'technologique', economique: 'économique', humanitaire: 'humanitaire', symbolique: 'symbolique' };
+    const IND = comp("acier|aluminium|automobile|voiture|puce|semi-conducteur|energie|electricite|petrole|gaz_|terres rares|boeing|avion|aeronaut|industri|usine|steel|minerais|armement|serveur|robot|nvidia|h20|pharma|agricult");
+    const TH = [
+      ['Guerre commerciale / droits de douane', "douane|commercial|tarif|guerre commerciale|de minimis"],
+      ['Ukraine–Russie', "ukrain|zelensky|poutine|russie|russe|kiev|kremlin|alaska|anchorage"],
+      ['Gaza / Israël–Hamas', "gaza|hamas|otage|palestin|charm el-cheikh"],
+      ['Iran / nucléaire', "iran|fordo|natanz|ispahan|al udeid"],
+      ['IA & technologies', "ia_|intelligence artificielle|deepseek|nvidia|stargate|puce|tiktok|reseaux sociaux"],
+      ['Papauté', "pape_|conclave|cardina|vatican"],
+      ['Politique française', "bayrou|lecornu|macron|le pen|assemblee nationale|vote de confiance|matignon|elysee"],
+      ['Politique intérieure américaine', "shutdown|congres_|garde nationale|decret|medicaid|epstein|powell|mamdani|charlie kirk|maison-blanche|investiture"],
+      ['Catastrophes & climat', "seisme|incendie|feu_|feux_|crue|ouragan|canicule|climat|cop30|chaleur|tsunami|inondation|hectares"],
+      ['Attaques & accidents', "attaque|attentat|collision|s'ecrase|assassin|terror|cambriolage|vehicule-belier"],
+      ['Élections & gouvernements', "elu_|elue_|election|chancelier|prete serment|demission|gouvernement|premier ministre|maire_|coalition de"],
+      ['Marchés & finance', "bourse|marches|wall street|fed_|bce_|taux|moody|investisseur|seance|recession|pib_"],
+      ['Inde–Pakistan', "inde_|indien|pakistan|cachemire|pahalgam|sindoor|indus"],
+      ['Défense & OTAN', "otan_|defense|dissuasion|coalition des volontaires|garanties de securite"],
+      ['Syrie', "syrie|syrien|damas|soueida|al-charaa"],
+      ['Migrations', "migra|expuls|raids|ressortissants"],
+      ['Sanctions & pressions', "sanction|embargo|blocus|pression"]
+    ].map(([l, p]) => ({ l, L: comp(p) }));
+    const REACT = comp("en reaction|en reponse|en represailles|riposte|face a|face aux|reagi|repond");
+    const STRAT = comp("negoci|pourparler|sommet|pression|position de force|menace|treve|cessez|garanties|dissuasion|ultimatum|conditions|rapport de force|deploi|droits de douane|sanction|alliance|rapprochement|declaration commune");
+    const CONTEST = comp("malgre|pourtant|mais_|conteste|denonce|rejet|annule|suspend|pause|recul|report|reprend|rompt|viole|sans accord|sans annoncer|pas d'accord|echec|retablit|s'oppose|refuse|critique|n'a pas ete signe");
+    const STOP = new Set('apres avant contre entre leurs cette ainsi depuis toute toutes plusieurs premier premiere nouveau nouvelle nouveaux nouvelles annonce dernier derniere quelques encore notamment pendant lors jamais aussi selon autres celui celle ceux deux trois quatre heures jours semaine semaines annee annees heure etait avoir etre leurs notre votre sous dont alors plus moins entre-temps pourrait mardi lundi mercredi jeudi vendredi samedi dimanche'.split(' '));
+    const ENT = [
+      ['etats-unis|americain|americano|washington|maison-blanche|amerique_|pentagone|congres_|fbi_|u.s._|usaid|wall street', 'États-Unis', 'État', 'États-Unis', 'Amérique du Nord'],
+      ['trump', 'Donald Trump', 'Dirigeant', 'États-Unis'], ['biden', 'Joe Biden', 'Dirigeant', 'États-Unis'], ['vance', 'J.D. Vance', 'Dirigeant', 'États-Unis'],
+      ['musk', 'Elon Musk', 'Personne', 'États-Unis'], ['powell|fed_|lisa cook', 'Réserve fédérale (Fed)', 'Institution', 'États-Unis'],
+      ['chine_|chinois|pekin|tianjin', 'Chine', 'État', 'Chine', 'Asie'], ['hong kong|tai po', 'Hong Kong', 'Lieu', 'Chine', 'Asie'],
+      ['russie|russe|moscou|kremlin|kamtchatka', 'Russie', 'État', 'Russie', 'Europe de l’Est'], ['poutine', 'Vladimir Poutine', 'Dirigeant', 'Russie'],
+      ['ukrain|kiev|kyiv', 'Ukraine', 'État', 'Ukraine', 'Europe de l’Est'], ['zelensky', 'Volodymyr Zelensky', 'Dirigeant', 'Ukraine'],
+      ['israel', 'Israël', 'État', 'Israël', 'Proche-Orient'], ['netanyahou', 'Benyamin Netanyahou', 'Dirigeant', 'Israël'],
+      ['hamas', 'Hamas', 'Groupe', 'Palestine'], ['gaza|palestin|cisjordanie', 'Gaza / Palestine', 'Lieu', 'Palestine', 'Proche-Orient'],
+      ['iran|teheran|fordo|natanz|ispahan', 'Iran', 'État', 'Iran', 'Proche-Orient'], ['syrie|syrien|damas|soueida', 'Syrie', 'État', 'Syrie', 'Proche-Orient'],
+      ['yemen|houthi', 'Yémen / Houthis', 'État', 'Yémen', 'Proche-Orient'], ['qatar|al udeid', 'Qatar', 'État', 'Qatar', 'Proche-Orient'],
+      ['arabie|riyad|djeddah', 'Arabie saoudite', 'État', 'Arabie saoudite', 'Proche-Orient'], ['egypte|charm el-cheikh', 'Égypte', 'État', 'Égypte', 'Proche-Orient'],
+      ['armenie', 'Arménie', 'État', 'Arménie', 'Caucase'], ['azerbaidjan', 'Azerbaïdjan', 'État', 'Azerbaïdjan', 'Caucase'],
+      ['france_|francais|francaise|elysee|paris_|saint-denis|louvre|aude_|matignon|assemblee nationale', 'France', 'État', 'France', 'Europe'],
+      ['macron', 'Emmanuel Macron', 'Dirigeant', 'France'], ['bayrou', 'François Bayrou', 'Dirigeant', 'France'], ['lecornu', 'Sébastien Lecornu', 'Dirigeant', 'France'], ['le pen', 'Marine Le Pen', 'Personne', 'France'],
+      ['allemagne|allemand|bundestag|berlin', 'Allemagne', 'État', 'Allemagne', 'Europe'], ['merz', 'Friedrich Merz', 'Dirigeant', 'Allemagne'], ['cdu', 'CDU/CSU', 'Groupe', 'Allemagne'], ['afd_', 'AfD', 'Groupe', 'Allemagne'],
+      ['royaume-uni|britanni|londres|ecosse', 'Royaume-Uni', 'État', 'Royaume-Uni', 'Europe'], ['espagne|espagnol|galice', 'Espagne', 'État', 'Espagne', 'Europe'], ['portugal', 'Portugal', 'État', 'Portugal', 'Europe'],
+      ['union europeenne|ue_|europeen|europe_|bruxelles|bce_', 'Union européenne / Europe', 'Bloc', 'Europe', 'Europe'],
+      ['otan_', 'OTAN', 'Institution', 'OTAN', 'Europe'], ['onu_|nations unies|assemblee generale', 'ONU', 'Institution', 'ONU'], ['cour penale internationale|cpi_', 'Cour pénale internationale', 'Institution', 'CPI'],
+      ['canada|canadien|ottawa', 'Canada', 'État', 'Canada', 'Amérique du Nord'], ['carney', 'Mark Carney', 'Dirigeant', 'Canada'], ['trudeau', 'Justin Trudeau', 'Dirigeant', 'Canada'],
+      ['mexique|mexicain', 'Mexique', 'État', 'Mexique', 'Amérique du Nord'],
+      ['inde_|indien|ahmedabad|air india|indus_', 'Inde', 'État', 'Inde', 'Asie'], ['pakistan', 'Pakistan', 'État', 'Pakistan', 'Asie'], ['cachemire|pahalgam', 'Cachemire', 'Lieu', 'Inde', 'Asie'],
+      ['japon|japonais|takaichi', 'Japon', 'État', 'Japon', 'Asie'], ['coree du sud|seoul|lee jae-myung', 'Corée du Sud', 'État', 'Corée du Sud', 'Asie'], ['taiwan', 'Taïwan', 'État', 'Taïwan', 'Asie'],
+      ['birmanie|mandalay', 'Birmanie', 'État', 'Birmanie', 'Asie'], ['vietnam', 'Vietnam', 'État', 'Vietnam', 'Asie'], ['thailande', 'Thaïlande', 'État', 'Thaïlande', 'Asie'], ['cambodge', 'Cambodge', 'État', 'Cambodge', 'Asie'], ['afghanistan', 'Afghanistan', 'État', 'Afghanistan', 'Asie'],
+      ['australie|sydney|albanese|bondi', 'Australie', 'État', 'Australie', 'Océanie'],
+      ['venezuela|maduro|machado', 'Venezuela', 'État', 'Venezuela', 'Amérique latine'], ['cuba|cubain|la havane', 'Cuba', 'État', 'Cuba', 'Amérique latine'], ['colombie|bogota', 'Colombie', 'État', 'Colombie', 'Amérique latine'],
+      ['bresil|belem|amazonie', 'Brésil', 'État', 'Brésil', 'Amérique latine'], ['jamaique', 'Jamaïque', 'État', 'Jamaïque', 'Amérique latine'],
+      ['afrique du sud|johannesburg|ramaphosa', 'Afrique du Sud', 'État', 'Afrique du Sud', 'Afrique'], ['rdc_|goma|congo', 'RD Congo', 'État', 'RD Congo', 'Afrique'], ['nigeria', 'Nigeria', 'État', 'Nigeria', 'Afrique'],
+      ['roumanie', 'Roumanie', 'État', 'Roumanie', 'Europe'], ['pologne', 'Pologne', 'État', 'Pologne', 'Europe'], ['turquie|istanbul|erdogan', 'Turquie', 'État', 'Turquie', 'Europe'],
+      ['vatican|pape_|conclave|cardina|saint-siege', 'Saint-Siège (Vatican)', 'Institution', 'Vatican', 'Europe'],
+      ['los angeles|palisades|altadena', 'Los Angeles', 'Lieu', 'États-Unis', 'Amérique du Nord'], ['texas|guadalupe', 'Texas', 'Lieu', 'États-Unis', 'Amérique du Nord'], ['new york', 'New York', 'Lieu', 'États-Unis', 'Amérique du Nord'],
+      ['nouvelle-orleans', 'La Nouvelle-Orléans', 'Lieu', 'États-Unis', 'Amérique du Nord'], ['alaska|anchorage', 'Alaska', 'Lieu', 'États-Unis', 'Amérique du Nord'], ['potomac|reagan', 'Washington (aéroport Reagan)', 'Lieu', 'États-Unis', 'Amérique du Nord'],
+      ['nvidia', 'Nvidia', 'Entreprise', 'États-Unis'], ['deepseek', 'DeepSeek', 'Entreprise', 'Chine'], ['apple', 'Apple', 'Entreprise', 'États-Unis'], ['boeing', 'Boeing', 'Entreprise', 'États-Unis'], ['tiktok', 'TikTok', 'Entreprise', 'Chine'],
+      ['m23', 'M23', 'Groupe', 'RD Congo'], ['etat islamique', 'État islamique', 'Groupe', 'État islamique'], ['police', 'Police', 'Institution', '—'], ['investisseur|marches_', 'Marchés / investisseurs', 'Groupe', 'Marchés']
+    ].map(([p, label, kind, bloc, region]) => ({ L: comp(p), label, kind, bloc, region }));
+    const ENTLAB = new Set(ENT.map(e => e.label));
+    const BLOCREG = {}; ENT.forEach(e => { if (e.region && (e.kind === 'État' || e.kind === 'Bloc')) BLOCREG[e.bloc] = BLOCREG[e.bloc] || e.region; });
+    const CAPSTOP = new Set('Le La Les Un Une Des En Dans Pour Après Apres Cette Ce Cet Il Elle Ils Elles Lors Face Selon Depuis Avec Sans Au Aux Du De Et Mais Ou Donc Or Ni Car Quatre Deux Trois Dix Peu Sur Sous Son Sa Ses Leur Leurs On Nous Vous Je Tu Plus Moins Par Ainsi Alors Puis Enfin Lundi Mardi Mercredi Jeudi Vendredi Samedi Dimanche Janvier Février Mars Avril Mai Juin Juillet Août Septembre Octobre Novembre Décembre J1 J2 J3'.split(' '));
+    const POSW = { titre: 3, chapeau: 2, corps: 1, conclusion: 1.5 };
+    const POSL = { titre: 'titre', chapeau: 'chapeau', corps: 'corps', conclusion: 'conclusion' };
+    const MOIS = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre'];
+
+    /* --- Articles --- */
+    const calIdx = k => dayIndex(2025, parseInt(k.slice(0, 2), 10) - 1, parseInt(k.slice(2), 10));
+    function parseFreeDate(s) {
+      s = String(s || '').trim(); if (!s) return null;
+      let r = s.match(/^j\s*\+?\s*(\d{1,4})$/i); if (r) return { num: +r[1], rel: true, label: 'J' + r[1] };
+      r = parseDate(s); if (r) return { num: dayIndex(r[0], r[1] - 1, r[2]), rel: false, label: r[2] + ' ' + MOIS[r[1] - 1] + ' ' + r[0] };
+      return { num: null, rel: false, label: s, bad: true };
+    }
+    function getArt(src) {
+      if (src.kind === 'cal') {
+        const n = newsMap[src.k]; if (!n) return null;
+        return { id: 'cal' + src.k, kind: 'cal', k: src.k, title: n.t, body: EXPL[src.k] || '', cat: n.c, date: { num: calIdx(src.k), rel: false, label: dm(src.k) + ' 2025' } };
+      }
+      const t = (src.title || '').trim(), b = (src.body || '').trim();
+      if (!t && !b) return null;
+      return { id: 'lib' + t + '|' + b + '|' + (src.date || ''), kind: 'libre', title: t || '(sans titre)', body: b, cat: '', date: parseFreeDate(src.date) };
+    }
+
+    /* --- Analyse d’un article (étapes 1 à 3) --- */
+    const cache = new Map();
+    function hitsW(u, L) { const seen = new Set(), out = []; find(u.n, L).forEach(h => { if (seen.has(h.w)) return; seen.add(h.w); out.push(wordAt(u.txt, h.i, h.n)); }); return out; }
+    function analyze(art) {
+      if (cache.has(art.id)) return cache.get(art.id);
+      const U = [];
+      if (art.title) U.push({ txt: art.title.trim(), pos: 'titre' });
+      const ss = (String(art.body || '').replace(/\s+/g, ' ').match(/[^.!?;]+[.!?;]*/g) || []).map(s => s.trim()).filter(s => s.length > 2);
+      ss.forEach((s, i) => U.push({ txt: s, pos: i === 0 ? 'chapeau' : (i === ss.length - 1 ? 'conclusion' : 'corps') }));
+      const A = { art, U, ax: {} };
+      U.forEach(u => {
+        u.n = nz(u.txt);
+        const s = find(u.n, CAUS_S), w = find(u.n, CAUS_W);
+        u.conn = s.map(x => ({ ...x, k: 'cause' })).concat(w.map(x => ({ ...x, k: 'indice' })));
+        u.tag = s.length ? 'cause' : (w.length ? 'indice' : 'constat');
+        u.ax = {}; AXK.forEach(k => { u.ax[k] = hitsW(u, AX[k].L); });
+        u.stems = new Set((u.n.match(/[a-z0-9][a-z0-9'-]{4,}/g) || []).map(t => t.replace(/^[a-z]'/, '')).filter(t => t.length >= 5 && !STOP.has(t)).map(t => t.slice(0, 6)));
+      });
+      const allO = U.map(u => u.txt).join(' . '), all = nz(allO);
+      A.all = all;
+      /* axes : fréquence × position × causalité */
+      AXK.forEach(k => {
+        let sc = 0, n = 0, c = 0; const pos = new Set(), words = new Set(), causalTxt = [];
+        U.forEach(u => {
+          const h = u.ax[k]; if (!h.length) return;
+          n += h.length; pos.add(u.pos); h.forEach(x => words.add(x));
+          if (u.tag === 'cause') { c++; causalTxt.push(u.txt); }
+          sc += h.length * POSW[u.pos] * (u.tag === 'cause' ? 2 : (u.tag === 'indice' ? 1.3 : 1));
+        });
+        A.ax[k] = { sc, n, c, pos: [...pos], words: [...words], causalTxt, role: !n ? 'absent' : (c ? 'levier' : 'contexte') };
+      });
+      const order = AXK.slice().sort((x, y) => A.ax[y].sc - A.ax[x].sc), top = A.ax[order[0]].sc;
+      order.forEach((k, i) => { const s = A.ax[k].sc; A.ax[k].rank = !s ? 'absent' : (i === 0 ? 'principal' : (s >= top * .35 ? 'secondaire' : 'périphérique')); A.ax[k].pct = top ? Math.round(s / top * 100) : 0; });
+      A.order = order; A.principal = top ? order[0] : null;
+      A.levers = AXK.filter(k => A.ax[k].role === 'levier');
+      /* entités */
+      const ents = [];
+      ENT.forEach(e => { const h = find(all, e.L); if (h.length) ents.push({ label: e.label, kind: e.kind, bloc: e.bloc, region: e.region, cnt: h.length, words: uniq(h.map(x => nz(wordAt(allO, x.i, x.n)))) }); });
+      if (art.kind === 'libre') {
+        const known = new Set(ents.flatMap(e => e.words));
+        const caps = uniq((allO.match(/(?:^|[^\p{L}])([A-ZÉÈÀÂÎÔÛÇ][\p{L}’'-]{2,}(?:\s+[A-ZÉÈÀÂÎÔÛÇ][\p{L}’'-]{2,})*)/gu) || []).map(x => x.replace(/^[^\p{L}]/u, '').trim()));
+        caps.filter(c => !CAPSTOP.has(c.split(/\s+/)[0]) && ![...known].some(k => k.includes(nz(c)))).slice(0, 6).forEach(c => ents.push({ label: c, kind: '?', bloc: c, region: null, guess: true, words: [nz(c)] }));
+      }
+      A.ents = ents;
+      A.actors = ents.filter(e => e.kind !== 'Lieu');
+      A.places = ents.filter(e => e.region);
+      A.actors.forEach(e => { const r = BLOCREG[e.bloc]; if (!e.region && r && !A.places.some(p => p.label === e.bloc || p.bloc === e.bloc)) A.places.push({ label: e.bloc, kind: 'État', bloc: e.bloc, region: r, implied: e.label }); });
+      A.blocs = new Set(A.actors.map(e => e.bloc).filter(b => b && b !== '—'));
+      A.labels = new Set(ents.map(e => e.label));
+      A.regions = new Set(A.places.map(e => e.region));
+      A.entStems = new Set(ents.flatMap(e => e.words.flatMap(w => w.split(/[\s'-]+/).filter(t => t.length >= 5).map(t => t.slice(0, 6)))));
+      /* étape narrative */
+      let best = null;
+      STAGES.forEach((s, idx) => { let sc = 0; const w = []; U.forEach(u => { const h = hitsW(u, s.L); sc += h.length * POSW[u.pos]; w.push(...h); }); if (s.id === 'reaction') U.forEach(u => { const h = hitsW(u, REACT); if (h.length) { sc += 3 * POSW[u.pos]; w.push(...h); } });
+        const o = { ...s, idx, sc, w: uniq(w) }; if (o.sc > 0 && (!best || o.sc >= best.sc)) best = o; });
+      A.stage = best || { ...STAGES[0], idx: 0, sc: 0, w: [], weak: true };
+      /* ton, registre */
+      const tones = TONES.map(([l, L]) => ({ l, n: find(all, L).length })).filter(t => t.n).sort((x, y) => y.n - x.n);
+      A.tone = tones.length ? tones.slice(0, 2).map(t => t.l) : ['Informatif / neutre'];
+      const reg = [];
+      if (/[«»"“”]/.test(allO)) reg.push('discours rapporté (guillemets)');
+      if (/\d/.test(allO)) reg.push('chiffré');
+      if (/\?/.test(allO)) reg.push('interrogatif');
+      if (/\s:\s/.test(art.title || '')) reg.push('titre en deux temps (fait : explication)');
+      if (!reg.length) reg.push('factuel sobre');
+      A.reg = reg;
+      /* sous-tags, thèmes, systèmes */
+      A.sub = {};
+      Object.keys(SUB).forEach(k => { const w = uniq(find(all, SUB[k]).map(h => wordAt(allO, h.i, h.n))); if (w.length) A.sub[k] = w; });
+      if (A.places.length) A.sub.geographique = A.places.map(p => p.label);
+      A.themes = new Set(TH.filter(t => find(all, t.L).length).map(t => t.l));
+      if (art.cat === 'Sport') A.themes.add('Sport'); if (art.cat === 'Culture') A.themes.add('Culture & spectacle');
+      A.ind = new Set(find(all, IND).map(h => h.w));
+      const has = (s) => A.themes.has(s);
+      A.sys = new Set();
+      if ((A.blocs.has('États-Unis') && A.blocs.has('Chine')) || /deepseek|terres rares|h20/.test(all)) A.sys.add('Rivalité États-Unis–Chine');
+      if (has('Ukraine–Russie') || has('Défense & OTAN')) A.sys.add('Guerre en Ukraine et sécurité européenne');
+      if (has('Gaza / Israël–Hamas') || has('Iran / nucléaire') || has('Syrie') || A.blocs.has('Israël')) A.sys.add('Conflits du Proche-Orient');
+      if (has('Guerre commerciale / droits de douane')) A.sys.add('Protectionnisme américain et commerce mondial');
+      if (has('Politique française')) A.sys.add('Crise politique française');
+      if (has('IA & technologies')) A.sys.add('Course technologique et IA');
+      if (/nucleaire|dissuasion/.test(all)) A.sys.add('Logique nucléaire');
+      if (A.blocs.has('États-Unis') && /trump/.test(all)) A.sys.add('Présidence Trump (second mandat)');
+      if (has('Catastrophes & climat') && /climat|chaleur|canicule|cop30|feu|feux|incendie|crue|ouragan/.test(all)) A.sys.add('Dérèglement climatique');
+      if (A.blocs.has('Cuba') || /sanction|embargo|blocus/.test(all)) A.sys.add('Sanctions et contre-alliances');
+      A.contest = uniq(find(all, CONTEST).map(h => wordAt(allO, h.i, h.n)));
+      A.strat = find(all, STRAT).length > 0;
+      A.stems = new Set(U.flatMap(u => [...u.stems]));
+      A.causal = U.some(u => u.tag === 'cause');
+      cache.set(art.id, A);
+      return A;
+    }
+
+    /* --- Comparaison A → B (étapes 4 et 5, checklist, 17 types) --- */
+    function compare(a, b) {
+      const P = { a, b };
+      P.actors = uniq([...inter(a.labels, b.labels).filter(l => a.actors.some(e => e.label === l)), ...inter(a.blocs, b.blocs).filter(x => ENTLAB.has(x))]);
+      P.places = inter(new Set(a.places.map(p => p.label)), new Set(b.places.map(p => p.label)));
+      P.regions = inter(a.regions, b.regions);
+      P.themes = inter(a.themes, b.themes);
+      P.sys = inter(a.sys, b.sys);
+      P.subs = Object.keys(SUBL).filter(k => k !== 'geographique' && a.sub[k] && b.sub[k]);
+      P.ind = inter(a.ind, b.ind);
+      P.sharedFacts = P.actors.length > 0 || P.themes.length > 0;
+      const da = a.art.date, db = b.art.date;
+      P.comparable = !!(da && db && da.num != null && db.num != null && da.rel === db.rel);
+      P.delta = P.comparable ? db.num - da.num : null;
+      P.chrono = P.comparable ? (P.delta >= 0 ? 'ok' : 'ko') : 'na';
+      /* lien explicite : B contient une phrase causale qui reprend un fait (mot non-nom propre) de A */
+      let exp = null;
+      b.U.forEach(u => {
+        if (u.tag === 'constat') return;
+        const sh = [...u.stems].filter(s => a.stems.has(s) && !b.entStems.has(s) && !a.entStems.has(s));
+        if (!sh.length) return;
+        if (!exp || (u.tag === 'cause' && exp.k !== 'cause')) exp = { k: u.tag, u, sh };
+      });
+      if (exp) P.link = exp.k === 'cause' ? 'explicite' : 'temporel';
+      else if (P.sharedFacts && P.chrono !== 'ko' && (b.stage.idx > a.stage.idx || b.stage.id === 'reaction' || (P.actors.length && P.themes.length && P.comparable && P.delta <= 30))) P.link = 'implicite';
+      else P.link = 'absent';
+      P.exp = exp;
+      P.context = uniq([...P.themes, ...P.sys]);
+      if (!P.context.length && P.subs.length >= 2) P.context = P.subs.map(k => 'registre ' + SUBL[k]);
+      P.checks = [P.chrono === 'ok', P.link !== 'absent', P.actors.length > 0, P.context.length > 0];
+      P.nOk = P.checks.filter(Boolean).length;
+      /* continuité narrative */
+      const topish = (x, k) => k && (x.ax[k].rank === 'principal' || x.ax[k].rank === 'secondaire');
+      P.sameAx = !!(a.principal && b.principal && (a.principal === b.principal || (topish(b, a.principal) && topish(a, b.principal))));
+      P.contested = b.contest.length > 0;
+      P.cont = P.sameAx && P.sharedFacts ? (P.contested ? 'contre' : 'continuation') : (P.sharedFacts ? 'reframing' : 'aucune');
+      /* niveaux */
+      const n1 = P.themes.length >= 2 ? 100 : P.themes.length === 1 ? 70 : (a.art.cat && a.art.cat === b.art.cat ? 25 : 0);
+      let dot = 0, na = 0, nb = 0; AXK.forEach(k => { dot += a.ax[k].sc * b.ax[k].sc; na += a.ax[k].sc ** 2; nb += b.ax[k].sc ** 2; });
+      const n2 = na && nb ? Math.round(dot / Math.sqrt(na * nb) * 100) : 0;
+      const commonLev = a.levers.filter(k => b.levers.includes(k));
+      let n3, n3t, diverge = false;
+      const AXN = k => '« ' + AX[k].label + ' »';
+      if (!a.levers.length && !b.levers.length) { n3 = 0; n3t = 'Aucun des deux articles ne raconte de cause explicite : le lien reste au niveau des faits (corrélation de contenu).'; }
+      else if (commonLev.length) { n3 = 100; n3t = 'Même histoire de cause à effet : les deux articles font de ' + commonLev.map(AXN).join(' et ') + ' un levier.'; }
+      else if (a.levers.length && b.levers.length) { n3 = 30; diverge = true; n3t = 'Causes différentes : A explique par ' + a.levers.map(AXN).join(', ') + ', B par ' + b.levers.map(AXN).join(', ') + '.'; }
+      else { n3 = 45; const w = a.levers.length ? 'A' : 'B'; n3t = 'Seul l’article ' + w + ' raconte une cause (' + (a.levers.length ? a.levers : b.levers).map(AXN).join(', ') + ') ; l’autre se contente de constater.'; }
+      if (P.link === 'explicite') { n3 = Math.max(n3, 85); n3t += ' B se présente en plus explicitement comme une suite de A.'; }
+      let n4 = b.stage.idx > a.stage.idx ? 100 : b.stage.idx === a.stage.idx ? 50 : 25;
+      if (!P.sharedFacts) n4 = Math.round(n4 * .4);
+      const n4t = 'A ' + a.stage.role + ' (' + a.stage.label.toLowerCase() + '), B ' + b.stage.role + ' (' + b.stage.label.toLowerCase() + ').' + (b.stage.idx > a.stage.idx ? ' Le récit progresse.' : b.stage.idx === a.stage.idx ? ' Les deux articles occupent la même place dans le récit.' : ' B revient à une étape antérieure : nouvelle alerte ou relance.');
+      P.lv = { n1, n2, n3, n3t, n4, n4t, diverge, commonLev };
+      P.contenu = Math.round((n1 + n2) / 2); P.discours = Math.round((n3 + n4) / 2);
+      P.critical = P.contenu >= 50 && diverge;
+      /* 17 types */
+      const T = [];
+      const add = (id, fam, label, on, why) => T.push({ id, fam, label, on: !!on, why });
+      add(1, 'causale', 'Corrélation causale', P.nOk >= 3 && P.link !== 'absent' && P.chrono !== 'ko', P.link === 'explicite' ? 'B s’appuie sur un connecteur causal qui reprend un fait de A.' : P.link === 'implicite' ? 'B répond logiquement à A (étape suivante du récit, faits communs).' : 'Pas de lien de cause démontrable.');
+      add(2, 'thematique', 'Corrélation thématique', P.themes.length, P.themes.length ? 'Même sujet : ' + P.themes.join(', ') + '.' : 'Pas de sujet commun.');
+      add(3, 'contextuelle', 'Corrélation contextuelle', P.comparable && Math.abs(P.delta) <= 45 && (P.regions.length || P.sys.length), P.comparable ? 'Écart de ' + Math.abs(P.delta) + ' jour(s)' + (P.regions.length ? ', même espace : ' + P.regions.join(', ') : '') + '.' : 'Dates non comparables.');
+      add(4, 'structurelle', 'Corrélation structurelle', P.sys.length, P.sys.length ? 'Même architecture de pouvoir : ' + P.sys.join(', ') + '.' : 'Pas de système commun repéré.');
+      add(5, 'structurelle', 'Corrélation stratégique', (a.sub.diplomatique || a.sub.militaire) && (b.sub.diplomatique || b.sub.militaire) && inter(a.blocs, b.blocs).length && (a.strat || b.strat), 'Rapport de force entre acteurs communs (pression, négociation, sommet, menace).');
+      add(6, 'narrative', 'Corrélation narrative', P.sharedFacts && (b.stage.idx > a.stage.idx || P.cont === 'continuation' || P.cont === 'contre'), 'Séquence : ' + a.stage.label + ' → ' + b.stage.label + '.');
+      add(7, 'contextuelle', 'Corrélation géographique', P.places.length || P.regions.length, P.places.length ? 'Mêmes lieux : ' + P.places.join(', ') + '.' : P.regions.length ? 'Même région : ' + P.regions.join(', ') + '.' : 'Espaces différents.');
+      add(8, 'sous', 'Corrélation industrielle', P.ind.length, P.ind.length ? 'Même secteur : ' + P.ind.join(', ') + '.' : '—');
+      [['reglementaire', 9, 'Corrélation réglementaire'], ['diplomatique', 10, 'Corrélation diplomatique'], ['militaire', 11, 'Corrélation militaire'], ['economique', 12, 'Corrélation économique'], ['technologique', 13, 'Corrélation technologique'], ['humanitaire', 14, 'Corrélation humanitaire'], ['symbolique', 15, 'Corrélation symbolique']]
+        .forEach(([k, id, l]) => add(id, 'sous', l, a.sub[k] && b.sub[k], a.sub[k] && b.sub[k] ? 'A : ' + a.sub[k].slice(0, 3).join(', ') + ' · B : ' + b.sub[k].slice(0, 3).join(', ') : '—'));
+      const strong = T.filter(t => t.id <= 6 && t.on).length, subs = T.filter(t => t.id >= 7 && t.on).length;
+      add(16, 'faible', 'Corrélation faible', !strong && subs, 'Un motif commun existe, mais trop indirect pour être solide.');
+      add(17, 'faible', 'Corrélation nulle', !strong && !subs, 'Aucun acteur, thème ou mécanisme commun repéré.');
+      P.types = T;
+      const on = id => T.find(t => t.id === id).on;
+      P.family = on(1) ? 'causale' : on(6) ? 'narrative' : (on(4) || on(5)) ? 'structurelle' : on(2) ? 'thematique' : (on(3) || on(7)) ? 'contextuelle' : 'faible';
+      let s = .2 * n1 + .15 * n2 + .2 * n3 + .1 * n4 + .25 * (P.nOk / 4 * 100) + .1 * Math.min(100, (P.subs.length + (P.places.length ? 1 : 0)) * 25);
+      if (P.comparable) s = s * .92 + .08 * Math.max(0, 100 - Math.abs(P.delta) * 1.2); else s = s * .96;
+      if (P.chrono === 'ko') s *= .85;
+      if (on(17)) s = Math.min(s, 8); else if (on(16)) s = Math.min(s, 30);
+      P.score = Math.round(s);
+      return P;
+    }
+
+    /* --- État --- */
+    const FAM = {
+      causale: ['Causale', 'Un article explique ou déclenche l’autre.'],
+      thematique: ['Thématique', 'Même sujet, sans lien direct prouvé.'],
+      contextuelle: ['Contextuelle', 'Même crise, même période, même espace.'],
+      structurelle: ['Structurelle', 'Même système de pouvoir ou rapport de force.'],
+      narrative: ['Narrative', 'B prolonge A comme la suite d’un récit.'],
+      faible: ['Nulle / faible', 'Motif de surface ou aucun lien.']
+    };
+    const LS = 'cylindre-correlations-v1';
+    let S = { A: { kind: 'cal', k: '0402' }, B: { kind: 'cal', k: '0409' }, tab: 'p1', fil: true, LA: { title: '', date: '', body: '' }, LB: { title: '', date: '', body: '' }, init: false };
+    try { const s = JSON.parse(localStorage.getItem(LS) || 'null'); if (s && s.A && s.B) S = Object.assign(S, s); } catch (e) { }
+    const save = () => { try { localStorage.setItem(LS, JSON.stringify(S)); } catch (e) { } };
+    const srcOf = w => S[w].kind === 'cal' ? S[w] : Object.assign({ kind: 'libre' }, S['L' + w]);
+    const CAL = Object.keys(newsMap).filter(k => newsMap[k].c !== 'Repère' && /^\d{4}$/.test(k)).sort();
+
+    /* --- Interface --- */
+    const root = $('corr');
+    const artCard = w => `<div class="ac" id="ac${w}">
+      <div class="ac-h"><span class="lt l${w}">${w}</span><span>${w === 'A' ? 'Article A · fait initial' : 'Article B · suite possible'}</span></div>
+      <div class="seg" role="group" aria-label="Source de l’article ${w}"><button type="button" data-w="${w}" data-src="cal">CALENDRIER 2025</button><button type="button" data-w="${w}" data-src="libre">TEXTE LIBRE</button></div>
+      <div class="ac-cal"><select id="sel${w}" aria-label="Choisir l’article ${w}"></select>
+        <div class="ac-btns"><button type="button" data-w="${w}" data-act="here">JOUR AFFICHÉ</button><button type="button" data-w="${w}" data-act="see">VOIR DANS LE CYLINDRE</button></div></div>
+      <div class="ac-lib" hidden><input type="text" id="ti${w}" placeholder="Titre de l’article ${w}" aria-label="Titre de l’article ${w}"><input type="text" id="da${w}" placeholder="Date : 14/07/2025, 14 juillet 2025 ou J1" aria-label="Date de l’article ${w}"><textarea id="tx${w}" placeholder="Colle ici le texte de l’article ${w}" aria-label="Texte de l’article ${w}"></textarea></div>
+      <p class="ac-msg" id="msg${w}" aria-live="polite"></p><p class="ac-x" id="x${w}"></p></div>`;
+    root.innerHTML = `<div class="cx">
+      <div class="cx-top"><div><p class="cx-k">Lecteur de corrélations · 5 étapes</p><h2 id="corrTitle">Lire la causalité entre deux articles</h2><p class="cx-sub">Comment un événement A produit, prolonge ou contredit un événement B ?</p></div><button class="cx-close" id="corrClose" type="button" aria-label="Fermer le lecteur de corrélations">✕</button></div>
+      <div class="cx-arts">${artCard('A')}<button class="swap" id="corrSwap" type="button" aria-label="Inverser A et B">⇄</button>${artCard('B')}</div>
+      <div class="sugg" id="corrSugg"></div>
+      <div class="cv" id="corrV" aria-live="polite"></div>
+      <div class="tabs" role="tablist" id="corrTabs">
+        <button type="button" role="tab" data-t="p1">1 · REPÉRER</button><button type="button" role="tab" data-t="p2">2 · AXES</button><button type="button" role="tab" data-t="p3">3 · HIÉRARCHIE</button><button type="button" role="tab" data-t="p4">4 · CONTINUITÉ</button><button type="button" role="tab" data-t="p5">5 · NIVEAUX</button><button type="button" role="tab" data-t="p6">TYPES</button><button type="button" role="tab" data-t="p7">MÉTHODE</button>
+      </div>
+      <div class="pane" id="corrPane" role="tabpanel"></div>
+      <p class="note2">Analyse automatique par repérage de mots et de connecteurs (« en raison de », « face à », « après »…) : c’est un point de départ pour ta lecture, pas une preuve. Vérifie toujours dans le texte.</p>
+    </div>`;
+    const sel = { A: $('selA'), B: $('selB') };
+    {
+      let html = '', cur = '';
+      CAL.forEach(k => {
+        const m = parseInt(k.slice(0, 2), 10) - 1;
+        if (MOIS[m] !== cur) { if (cur) html += '</optgroup>'; cur = MOIS[m]; html += '<optgroup label="' + cur[0].toUpperCase() + cur.slice(1) + ' 2025">'; }
+        const n = newsMap[k], t = n.t.length > 64 ? n.t.slice(0, 62) + '…' : n.t;
+        html += '<option value="' + k + '">' + H(dm(k) + ' · ' + n.c + ' · ' + t) + (EXPL[k] ? ' ★' : '') + '</option>';
+      });
+      html += '</optgroup>';
+      sel.A.innerHTML = sel.B.innerHTML = html;
+    }
+    ['A', 'B'].forEach(w => {
+      sel[w].addEventListener('change', () => { S[w] = { kind: 'cal', k: sel[w].value }; refresh(); });
+      const L = S['L' + w];
+      $('ti' + w).value = L.title; $('da' + w).value = L.date; $('tx' + w).value = L.body;
+      let tmo = 0;
+      ['ti', 'da', 'tx'].forEach(p => $(p + w).addEventListener('input', () => {
+        S['L' + w] = { title: $('ti' + w).value, date: $('da' + w).value, body: $('tx' + w).value };
+        clearTimeout(tmo); tmo = setTimeout(refresh, 280);
+      }));
+    });
+    root.addEventListener('click', e => {
+      const b = e.target.closest('button'); if (!b || !root.contains(b)) return;
+      if (b.dataset.src) { const w = b.dataset.w; S[w] = b.dataset.src === 'cal' ? { kind: 'cal', k: (S[w].k || sel[w].value || CAL[0]) } : { kind: 'libre', k: S[w].k }; refresh(); }
+      else if (b.dataset.act === 'here') useShown(b.dataset.w);
+      else if (b.dataset.act === 'see') seeIn(b.dataset.w);
+      else if (b.dataset.t) { S.tab = b.dataset.t; save(); renderPane(); }
+      else if (b.dataset.sug) { S.B = { kind: 'cal', k: b.dataset.sug }; refresh(); }
+      else if (b.dataset.ex) loadExample(b.dataset.ex);
+      else if (b.id === 'corrFil') { S.fil = !S.fil; refresh(); }
+      else if (b.id === 'corrFilSee') { if (S.A.kind === 'cal') { closeCorr(); setView('inside'); selectIdx(calIdx(S.A.k)); centerSel(); } }
+    });
+    $('corrClose').addEventListener('click', () => closeCorr());
+    $('corrSwap').addEventListener('click', () => { const t = S.A; S.A = S.B; S.B = t; const l = S.LA; S.LA = S.LB; S.LB = l; ['A', 'B'].forEach(w => { const L = S['L' + w]; $('ti' + w).value = L.title; $('da' + w).value = L.date; $('tx' + w).value = L.body; }); refresh(); });
+    addEventListener('keydown', e => { if (e.key === 'Escape' && root.classList.contains('open')) closeCorr(); });
+
+    function shownKey() {
+      if (YR[selected] !== 2025) return null;
+      const k = pad(MO[selected] + 1) + pad(DD[selected]);
+      if (newsMap[k] && newsMap[k].c !== 'Repère') return k;
+      const p = lastNews[k]; return p && newsMap[p.k] && newsMap[p.k].c !== 'Repère' ? p.k : null;
+    }
+    function useShown(w) {
+      const k = shownKey();
+      if (!k) { $('msg' + w).textContent = 'Le jour affiché n’a pas d’actualité 2025 : choisis dans la liste ou navigue vers 2025.'; return; }
+      S[w] = { kind: 'cal', k }; refresh();
+    }
+    function seeIn(w) {
+      if (S[w].kind !== 'cal') { $('msg' + w).textContent = 'Un texte libre n’a pas de jour dans le cylindre.'; return; }
+      closeCorr(); selectIdx(calIdx(S[w].k)); if (view !== 'walk') centerSel();
+    }
+    function loadExample(id) {
+      if (id === 'cuba') {
+        S.A = { kind: 'libre' }; S.B = { kind: 'libre' };
+        S.LA = { title: 'Washington durcit ses sanctions contre Cuba', date: 'J1', body: 'Les États-Unis annoncent de nouvelles sanctions économiques contre Cuba. Cette pression vise le secteur de l’énergie et les transferts financiers. Dans ce contexte, La Havane dénonce un blocus renforcé.' };
+        S.LB = { title: 'Moscou et La Havane signent une déclaration commune', date: 'J2', body: 'En réaction aux sanctions américaines, la Russie et Cuba signent une déclaration commune. Face à la pression de Washington, les deux pays annoncent un rapprochement économique et diplomatique.' };
+      } else {
+        const [a, b] = id.split('-'); S.A = { kind: 'cal', k: a }; S.B = { kind: 'cal', k: b };
+      }
+      ['A', 'B'].forEach(w => { const L = S['L' + w]; $('ti' + w).value = L.title; $('da' + w).value = L.date; $('tx' + w).value = L.body; });
+      S.tab = 'p4'; refresh(); root.scrollTo({ top: 0, behavior: reduce ? 'auto' : 'smooth' });
+    }
+
+    /* --- Fil 3D entre les deux jours --- */
+    let fil = null;
+    function updateFil() {
+      if (fil) { subject.remove(fil); fil.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) o.material.dispose(); }); fil = null; }
+      if (!S.fil || S.A.kind !== 'cal' || S.B.kind !== 'cal' || S.A.k === S.B.k || !newsMap[S.A.k] || !newsMap[S.B.k]) return;
+      const P = i => new THREE.Vector3((R - HH[i] * 1.15) * Math.cos(AA[i]), (R - HH[i] * 1.15) * Math.sin(AA[i]), ZZ[i]);
+      const pa = P(calIdx(S.A.k)), pb = P(calIdx(S.B.k)), mid = pa.clone().add(pb).multiplyScalar(.5);
+      mid.x *= .35; mid.y *= .35;
+      fil = new THREE.Group();
+      fil.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(pa, mid, pb), 80, .055, 8, false), new THREE.MeshBasicMaterial({ color: 0xffd2a8, transparent: true, opacity: .85, depthWrite: false })));
+      [[pa, 0xff6b2c], [pb, 0x5fd8ff]].forEach(([p, c]) => { const m = new THREE.Mesh(new THREE.SphereGeometry(.2, 16, 12), new THREE.MeshBasicMaterial({ color: c })); m.position.copy(p); fil.add(m); });
+      subject.add(fil);
+    }
+
+    /* --- Rendu --- */
+    let cur = null;
+    function markTxt(u) {
+      const cs = u.conn.slice().sort((x, y) => x.i - y.i); let out = '', p = 0;
+      cs.forEach(c => { if (c.i < p) return; out += H(u.txt.slice(p, c.i)); const w = wordAt(u.txt, c.i, c.n); out += '<mark class="' + c.k + '">' + H(w) + '</mark>'; p = c.i + w.length; });
+      return out + H(u.txt.slice(p));
+    }
+    const pills = (arr, cls) => arr.length ? arr.map(x => '<span class="pill ' + (cls || '') + '">' + H(x) + '</span>').join('') : '<span class="pill q">non repéré</span>';
+    const letter = w => '<span class="lt l' + w + '">' + w + '</span>';
+    const sTxt = n => n < 0 ? 'J' + n : 'J+' + n;
+    function excerpt(a) { if (!a) return '<small>Aucun article : choisis-en un ou colle un texte.</small>'; const b = a.art.body; return '<b>' + H(a.art.title) + '</b>' + (b ? '<br>' + H(b.length > 220 ? b.slice(0, 218) + '…' : b) : '<br><small>Texte court : l’analyse repose sur le titre seul.</small>'); }
+
+    function refresh() {
+      ['A', 'B'].forEach(w => {
+        const src = S[w], c = $('ac' + w);
+        c.querySelectorAll('[data-src]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.src === src.kind)));
+        c.querySelector('.ac-cal').hidden = src.kind !== 'cal'; c.querySelector('.ac-lib').hidden = src.kind !== 'libre';
+        if (src.kind === 'cal') { if (!newsMap[src.k] || newsMap[src.k].c === 'Repère') src.k = CAL[0]; sel[w].value = src.k; }
+        $('msg' + w).textContent = '';
+      });
+      const artA = getArt(srcOf('A')), artB = getArt(srcOf('B'));
+      const a = artA && analyze(artA), b = artB && analyze(artB);
+      $('xA').innerHTML = excerpt(a); $('xB').innerHTML = excerpt(b);
+      ['A', 'B'].forEach(w => { const ar = w === 'A' ? artA : artB; if (ar && ar.kind === 'libre' && ar.date && ar.date.bad) $('msg' + w).textContent = 'Date non reconnue : écris 14/07/2025, 14 juillet 2025 ou J1, J2…'; });
+      cur = a && b ? compare(a, b) : null;
+      renderSugg(a); renderVerdict(); renderPane(); updateFil(); save();
+    }
+    function renderSugg(a) {
+      const box = $('corrSugg');
+      if (!a) { box.innerHTML = ''; return; }
+      const list = CAL.filter(k => 'cal' + k !== a.art.id).map(k => { const P = compare(a, analyze(getArt({ kind: 'cal', k }))); return { k, s: P.score, f: P.family, d: P.delta }; })
+        .sort((x, y) => y.s - x.s).slice(0, 5);
+      box.innerHTML = '<p>Articles du calendrier les plus corrélés à A</p><ul>' + list.map(x => '<li><button type="button" data-sug="' + x.k + '"><span class="sc">' + x.s + '</span><span class="st">' + H(dm(x.k) + ' · ' + newsMap[x.k].t) + '</span><span class="sf">' + FAM[x.f][0] + (x.d != null ? ' · ' + sTxt(x.d) : '') + '</span></button></li>').join('') + '</ul>';
+    }
+    function verdictText(P) {
+      return P.nOk === 4 ? 'Les 4 critères sont cochés : le duo illustre une corrélation causale au niveau du discours.'
+        : P.nOk === 3 ? '3 critères sur 4 : causalité probable, à confirmer à la lecture.'
+        : P.nOk === 2 ? '2 critères sur 4 : lien possible mais fragile, plutôt une corrélation qu’une causalité.'
+        : 'Moins de 2 critères : pas de causalité démontrable entre ces deux articles.';
+    }
+    function renderVerdict() {
+      const v = $('corrV');
+      if (!cur) { v.innerHTML = '<div><p class="cv-f">En attente</p><p class="cv-t">Choisis deux articles pour lancer l’analyse.</p></div>'; return; }
+      v.innerHTML = '<div class="cv-s"><b>' + cur.score + '</b><span>/100</span></div><div><p class="cv-f">Famille dominante : ' + FAM[cur.family][0] + ' · ' + (cur.delta != null ? sTxt(cur.delta) : 'dates non comparables') + '</p><p class="cv-t">' + verdictText(cur) + '</p></div>';
+    }
+    function renderPane() {
+      $('corrTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === S.tab)));
+      $('corrTabs').querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === S.tab)));
+      const pane = $('corrPane');
+      if (S.tab === 'p7') { pane.innerHTML = paneMethod(); return; }
+      if (!cur) { pane.innerHTML = '<p class="lead">Choisis un article A et un article B (dans le calendrier ou en texte libre).</p>' + (S.tab === 'p6' ? '' : ''); return; }
+      pane.innerHTML = ({ p1: pane1, p2: pane2, p3: pane3, p4: pane4, p5: pane5, p6: pane6 })[S.tab](cur);
+    }
+
+    function pane1(P) {
+      const card = (x, w) => {
+        const d = x.art.date;
+        const quand = d ? H(d.label) + (d.bad ? ' (non reconnue)' : '') : 'non précisé';
+        const seq = w === 'B' && P.delta != null ? ' · ' + sTxt(P.delta) + ' après A' : '';
+        return '<div class="card ' + w.toLowerCase() + '"><p class="ct">' + letter(w) + '<span>' + H(x.art.title) + '</span></p><dl class="w5">'
+          + '<dt>Qui ?</dt><dd>' + pills(x.actors.map(e => e.label + (e.kind && e.kind !== '?' ? ' · ' + e.kind.toLowerCase() : '')), '') + (x.actors.some(e => e.guess) ? '<span class="ws">Pointillés : noms propres repérés, à vérifier.</span>' : '') + '</dd>'
+          + '<dt>Quoi ?</dt><dd><b>' + H(x.stage.label) + '</b>' + (x.stage.w.length ? ' — repéré par : ' + H(x.stage.w.slice(0, 4).join(', ')) : ' — aucun verbe d’action net') + '</dd>'
+          + '<dt>Où ?</dt><dd>' + pills(uniq(x.places.map(p => p.label + (p.implied ? ' (via ' + p.implied + ')' : ''))).concat(x.actors.filter(e => e.kind === 'Institution').map(e => e.label))) + (x.regions.size ? '<span class="ws">Espace : ' + H([...x.regions].join(', ')) + '</span>' : '') + (x.principal ? '<span class="ws">Secteur dominant : ' + H(AX[x.principal].label) + '</span>' : '') + '</dd>'
+          + '<dt>Quand ?</dt><dd>' + quand + seq + '</dd>'
+          + '<dt>Comment ?</dt><dd>Ton : <b>' + H(x.tone.join(' + ')) + '</b><span class="ws">Registre : ' + H(x.reg.join(', ')) + '</span><span class="ws">Champs lexicaux : ' + H(x.order.filter(k => x.ax[k].n).slice(0, 3).map(k => AX[k].short + ' (' + x.ax[k].words.slice(0, 3).join(', ') + ')').join(' · ') || '—') + '</span></dd>'
+          + '</dl><h3>Phrases taguées</h3><ul class="sents">' + x.U.map(u => '<li class="' + u.tag + '"><span class="tg2 pos">' + POSL[u.pos] + '</span><span class="tg2 ' + u.tag + '">' + (u.tag === 'cause' ? 'causalité' : u.tag === 'indice' ? 'indice temporel' : 'constat') + '</span>' + markTxt(u) + '</li>').join('') + '</ul></div>';
+      };
+      return '<p class="lead">Niveau factuel : qui, quoi, où, quand, comment. Chaque phrase est taguée : <b>constat</b> (elle décrit, corrélation descriptive) ou <b>causalité</b> (elle explique ou met en cause). Les connecteurs repérés sont surlignés.</p><div class="legend"><span><span class="tg2">constat</span>décrit</span><span><span class="tg2 cause">causalité</span>explique</span><span><span class="tg2 indice">indice temporel</span>« après », « dans ce contexte » : lien suggéré</span></div><div class="two" style="margin-top:10px">' + card(P.a, 'A') + card(P.b, 'B') + '</div>';
+    }
+    function pane2(P) {
+      const cell = (x, k) => { const o = x.ax[k]; return '<span class="role ' + o.role + '">' + (o.role === 'absent' ? 'absent' : o.role) + '</span>' + (o.words.length ? '<span class="ws">' + H(o.words.slice(0, 4).join(', ')) + '</span>' : ''); };
+      const interp = (x, w) => { const L = x.levers; if (!L.length) return '<p class="lead">' + letter(w) + ' décrit ses axes sans les interpréter : tout est traité comme <b>contexte</b>.</p>'; return '<p class="lead">' + letter(w) + ' interprète : ' + L.map(k => '<b>' + H(AX[k].label) + '</b> — « ' + H(x.ax[k].causalTxt[0]) + ' »').join(' ; ') + '</p>'; };
+      return '<p class="lead">On découpe chaque article en 5 axes de lecture. Un axe est un <b>contexte</b> quand l’article le décrit (« les sanctions existent »), un <b>levier</b> quand il l’interprète comme une cause (« en raison de ces sanctions, la croissance baisse »).</p>'
+        + '<table class="tbl"><thead><tr><th>Axe</th><th>' + letter('A') + '</th><th>' + letter('B') + '</th></tr></thead><tbody>' + AXK.map(k => '<tr><td><b>' + H(AX[k].label) + '</b></td><td>' + cell(P.a, k) + '</td><td>' + cell(P.b, k) + '</td></tr>').join('') + '</tbody></table>'
+        + '<h3>Où l’article décrit, où il interprète</h3>' + interp(P.a, 'A') + interp(P.b, 'B');
+    }
+    function pane3(P) {
+      const bars = (x, w) => '<div class="card ' + w.toLowerCase() + '"><p class="ct">' + letter(w) + '<span>' + H(x.art.title) + '</span></p><div class="hb">' + x.order.map(k => { const o = x.ax[k]; return '<div class="hr"><span>' + H(AX[k].label) + '</span><span class="rk ' + o.rank + '">' + o.rank + '</span><div class="bar2"><i style="width:' + o.pct + '%;background:' + AX[k].col + '"></i></div><span class="meta">fréquence ' + o.n + ' · position ' + (o.pos.length ? o.pos.map(p => POSL[p]).join(', ') : '—') + ' · phrases causales ' + o.c + ' · score ' + (Math.round(o.sc * 10) / 10) + '</span></div>'; }).join('') + '</div>'
+        + '<p class="lead" style="margin-top:10px">' + (x.principal ? 'Axe principal : <b>' + H(AX[x.principal].label) + '</b>' + (x.ax[x.principal].c ? ', porté par une causalité discursive — il structure le récit.' : ', mais seulement décrit — il plante le décor.') : 'Aucun axe net : texte trop court ou hors des 5 axes.') + '</p></div>';
+      return '<p class="lead">Score d’importance = <b>fréquence</b> × <b>position</b> (titre ×3, chapeau ×2, conclusion ×1,5) × <b>causalité</b> (phrase causale ×2, indice temporel ×1,3). Principal = le plus haut ; secondaire = au moins 35 % du principal ; périphérique = le reste.</p><div class="two">' + bars(P.a, 'A') + bars(P.b, 'B') + '</div>';
+    }
+    function pane4(P) {
+      const a = P.a, b = P.b;
+      const track = '<div class="track">' + STAGES.map((s, i) => '<div class="' + (a.stage.idx === i || b.stage.idx === i ? 'hit' : '') + '"><span class="dots">' + (a.stage.idx === i ? '<i style="background:#ff6b2c">A</i>' : '') + (b.stage.idx === i ? '<i style="background:#5fd8ff">B</i>' : '') + '</span>' + H(s.label) + '</div>').join('') + '</div>';
+      const linkTxt = { explicite: 'Lien explicite : « ' + (P.exp ? H(P.exp.u.txt) : '') + ' »', temporel: 'Lien suggéré par un indice temporel : « ' + (P.exp ? H(P.exp.u.txt) : '') + ' »', implicite: 'Lien implicite : B ne le dit pas, mais répond logiquement au problème posé par A.', absent: 'Aucun lien de cause repéré entre les deux textes.' }[P.link];
+      const modeA = a.causal ? 'explique (causalité discursive)' : 'constate (corrélation descriptive)', modeB = b.causal ? 'explique (causalité discursive)' : 'constate (corrélation descriptive)';
+      const opts = [
+        ['continuation', 'Même axe, même causalité', 'Continuation : B prolonge l’histoire racontée par A.'],
+        ['contre', 'Même axe, causalité inversée ou contestée', 'Contre-récit : B reprend le sujet mais suspend, conteste ou renverse ce que A avait posé' + (b.contest.length ? ' (indices : ' + H(b.contest.slice(0, 3).join(', ')) + ')' : '') + '.'],
+        ['reframing', 'Nouvel axe, mêmes faits', P.cont === 'reframing' ? 'Reframing : mêmes acteurs ou même sujet, mais B les lit sous l’axe « ' + (b.principal ? H(AX[b.principal].label) : '—') + ' » au lieu de « ' + (a.principal ? H(AX[a.principal].label) : '—') + ' ».' : 'Reframing : B reprendrait les mêmes faits, mais sous un autre axe principal que A.'],
+        ['aucune', 'Pas de continuité narrative', 'Ni axe commun, ni faits communs : les deux articles racontent des histoires séparées.']
+      ];
+      const chk = [
+        ['Chronologie cohérente', P.chrono, P.chrono === 'ok' ? 'A (' + H(a.art.date.label) + ') précède ou égale B (' + H(b.art.date.label) + ') : ' + sTxt(P.delta) + '.' : P.chrono === 'ko' ? 'B est antérieur à A (' + sTxt(P.delta) + ') : inverse-les avec ⇄ pour lire dans l’ordre.' : 'Dates absentes ou non comparables.'],
+        ['Lien explicite ou implicite', P.link === 'absent' ? 'ko' : 'ok', linkTxt],
+        ['Acteurs communs', P.actors.length ? 'ok' : 'ko', P.actors.length ? H(P.actors.join(', ')) : 'Aucun acteur partagé.'],
+        ['Contexte répété', P.context.length ? 'ok' : 'ko', P.context.length ? H(P.context.join(', ')) : 'Pas de contexte de fond commun.']
+      ];
+      return '<p class="lead">Le schéma logique : un événement A (fait initial, pression) → provoque → un événement B (réaction, nouvelle situation). On vérifie si la séquence alerte → décision → application → réaction → bilan se lit d’un article à l’autre.</p>'
+        + '<div class="schema"><div class="card a"><p class="ct">' + letter('A') + '<span>' + H(a.art.title) + '</span></p><p class="lead" style="margin:0">' + H(a.art.date ? a.art.date.label : '') + ' · ' + H(a.stage.label) + '<br>Rôle : ' + H(a.stage.role) + '</p></div>'
+        + '<div class="arrow"><b>→</b>' + (P.link === 'explicite' ? 'provoque (dit)' : P.link === 'temporel' ? 'précède (suggéré)' : P.link === 'implicite' ? 'provoque (implicite)' : 'pas de lien causal') + '</div>'
+        + '<div class="card b"><p class="ct">' + letter('B') + '<span>' + H(b.art.title) + '</span></p><p class="lead" style="margin:0">' + H(b.art.date ? b.art.date.label : '') + ' · ' + H(b.stage.label) + '<br>Rôle : ' + H(b.stage.role) + '</p></div></div>'
+        + '<h3>Séquence narrative</h3>' + track
+        + '<h3>Type de continuité</h3><div class="opts">' + opts.map(o => '<div class="opt' + (P.cont === o[0] ? ' on' : '') + '"><b>' + o[1] + '</b>' + o[2] + '</div>').join('') + '</div>'
+        + '<p class="lead">Forme de la causalité : A ' + modeA + ' → B ' + modeB + '.' + (!a.causal && b.causal ? ' On passe du constat à l’explication : B donne un sens causal à ce que A décrivait.' : a.causal && !b.causal ? ' B revient au simple constat.' : '') + '</p>'
+        + '<h3>Checklist rapide (4 points)</h3><ul class="chk">' + chk.map(c => '<li><span class="ic ' + c[1] + '">' + (c[1] === 'ok' ? '✓' : c[1] === 'ko' ? '✗' : '?') + '</span><span><b>' + c[0] + '</b><small>' + c[2] + '</small></span></li>').join('') + '</ul>'
+        + '<div class="alert"><b>' + P.nOk + '/4 · </b>' + verdictText(P) + '</div>'
+        + (S.A.kind === 'cal' && S.B.kind === 'cal' ? '<div class="row2"><button type="button" id="corrFil" aria-pressed="' + S.fil + '">' + (S.fil ? 'MASQUER LE FIL 3D' : 'AFFICHER LE FIL 3D') + '</button><button type="button" id="corrFilSee">VOIR LE FIL DANS LE CYLINDRE</button></div>' : '');
+    }
+    function pane5(P) {
+      const L = P.lv;
+      const item = (t, v, txt) => '<div class="lvi"><div class="lh"><span>' + t + '</span><span>' + v + ' %</span></div><div class="bar2" style="height:6px;border-radius:3px;background:var(--panel2);margin-top:6px;overflow:hidden"><i style="display:block;height:100%;width:' + v + '%;background:#5fd8ff"></i></div><p>' + txt + '</p></div>';
+      const sharedAx = AXK.filter(k => P.a.ax[k].rank !== 'absent' && P.b.ax[k].rank !== 'absent' && P.a.ax[k].rank !== 'périphérique' && P.b.ax[k].rank !== 'périphérique');
+      return '<p class="lead">Quatre niveaux, du plus visible au plus profond. Les deux premiers mesurent la <b>corrélation de contenu</b> (mêmes sujets, mêmes faits), les deux derniers la <b>corrélation de discours</b> (même histoire de cause à effet).</p><div class="lv">'
+        + item('Niveau 1 · Thématique', L.n1, P.themes.length ? 'Même sujet général : ' + H(P.themes.join(', ')) + '.' : (P.a.art.cat && P.a.art.cat === P.b.art.cat ? 'Seulement la même rubrique (' + H(P.a.art.cat) + ').' : 'Sujets différents.'))
+        + item('Niveau 2 · Axes de lecture', L.n2, sharedAx.length ? 'Axes partagés : ' + H(sharedAx.map(k => AX[k].label).join(', ')) + '.' : 'Les axes dominants ne se recoupent pas.')
+        + item('Niveau 3 · Causalité discursive', L.n3, H(L.n3t))
+        + item('Niveau 4 · Rôle dans le récit', L.n4, H(L.n4t))
+        + '</div><div class="two" style="margin-top:10px"><div class="lvi"><div class="lh"><span>Corrélation de contenu</span><span>' + P.contenu + ' %</span></div><p>Niveaux 1 + 2 : même thème, mêmes faits.</p></div><div class="lvi"><div class="lh"><span>Corrélation de discours</span><span>' + P.discours + ' %</span></div><p>Niveaux 3 + 4 : même enchaînement cause → effet.</p></div></div>'
+        + (P.critical ? '<div class="alert"><b>Signal critique :</b> ces articles sont corrélés sur les faits mais divergent sur la causalité racontée. C’est l’endroit où chaque média choisit « sa » cause : bon point de départ pour une analyse critique.</div>' : '');
+    }
+    function pane6(P) {
+      const famOn = f => P.types.some(t => t.fam === f && t.on);
+      const sub = P.types.filter(t => t.fam === 'sous' && t.on).map(t => t.label.replace('Corrélation ', ''));
+      return '<p class="lead">Les 17 types regroupés en 6 grandes familles. La famille entourée en orange est la plus forte pour ce duo.</p><div class="fams">'
+        + Object.keys(FAM).map(f => '<div class="fam' + (famOn(f) ? ' on' : '') + (P.family === f ? ' top' : '') + '"><b>' + FAM[f][0] + '</b>' + FAM[f][1] + '</div>').join('') + '</div>'
+        + '<h3>Sous-tags actifs</h3><div>' + (sub.length ? sub.map(s => '<span class="pill on">' + H(s) + '</span>').join('') : '<span class="pill q">aucun</span>') + '</div>'
+        + '<h3>Les 17 types</h3><ul class="types">' + P.types.map(t => '<li class="' + (t.on ? 'on' : '') + '"><b>' + t.id + '. ' + t.label + '</b> ' + (t.on ? '✓' : '') + '<span class="ws">' + H(t.why) + '</span></li>').join('') + '</ul>'
+        + '<p class="quote">Une corrélation peut être un lien de cause, de thème, de contexte, de structure, de récit ou d’absence de lien.</p>';
+    }
+    function paneMethod() {
+      return '<div class="mth"><p class="quote">Deux parapluies ouverts dans la même rue, c’est une <b>corrélation</b>. Si c’est la pluie qui les a fait ouvrir, c’est une <b>causalité</b>. Entre deux articles, on cherche la « pluie » : le fait de A qui fait réagir B.</p>'
+        + '<h3>Les 5 étapes</h3><ol><li><b>Repérer</b> les éléments visibles : qui, quoi, où, quand, comment. Taguer chaque phrase : constat ou causalité.</li><li><b>Distinguer les axes</b> : réglementaire, économique, social, géopolitique, discours. Chaque axe est contexte (décrit) ou levier (cause).</li><li><b>Hiérarchiser</b> : fréquence, position (titre, chapeau, conclusion) et causalité donnent un score. Un axe chargé de « en raison de… » porte souvent la thèse.</li><li><b>Mettre en continuité</b> A → B : continuation, contre-récit ou reframing ; séquence alerte → décision → application → réaction → bilan.</li><li><b>Analyser à plusieurs niveaux</b> : thème, axes, causalité racontée, rôle dans le récit.</li></ol>'
+        + '<h3>Repérer la corrélation causale</h3><ol><li><b>L’événement déclencheur</b> : quel est le fait initial ? (sanctions, attaque, loi, crise, rupture)</li><li><b>La réaction</b> dans l’autre article : qui réagit, et comment ? (riposte, alliance, déclaration, contre-sanctions)</li><li><b>Les indices</b> : chronologie et connecteurs « en réaction à », « à la suite de », « face à », « en raison de », « dans ce contexte ».</li></ol>'
+        + '<h3>Essayer sur des exemples</h3><div class="row2"><button type="button" data-ex="cuba">SANCTIONS → DÉCLARATION COMMUNE (EXEMPLE)</button><button type="button" data-ex="0402-0409">DROITS DE DOUANE → PAUSE</button><button type="button" data-ex="0115-0318">CESSEZ-LE-FEU → REPRISE DES FRAPPES</button><button type="button" data-ex="0613-0622">FRAPPES ISRAËL → FRAPPES US</button><button type="button" data-ex="0825-0908">VOTE ANNONCÉ → GOUVERNEMENT TOMBE</button></div>'
+        + '<p class="note2">L’exemple « sanctions → déclaration commune » est un texte pédagogique inventé sur le modèle de ton duo Russie–Cuba, pas un vrai article. Les autres exemples viennent du calendrier 2025.</p>'
+        + '<h3>Limite à garder en tête</h3><p>Cette méthode ne prouve pas une causalité au sens scientifique : elle montre la causalité <b>racontée</b> par les textes. Elle s’applique à toutes les corrélations de discours, là où un texte met des faits en lien.</p></div>';
+    }
+
+    function openCorr() {
+      if (!S.init) {
+        const k = shownKey(); if (k) { S.A = { kind: 'cal', k }; const a = analyze(getArt(S.A)); const best = CAL.filter(x => x !== k).map(x => ({ x, s: compare(a, analyze(getArt({ kind: 'cal', k: x }))).score })).sort((p, q) => q.s - p.s)[0]; if (best) S.B = { kind: 'cal', k: best.x }; }
+        S.init = true;
+      }
+      root.classList.add('open'); root.setAttribute('aria-hidden', 'false'); refresh(); $('corrClose').focus();
+    }
+    function closeCorr() { root.classList.remove('open'); root.setAttribute('aria-hidden', 'true'); const b = $('corrBtn'); if (b) b.focus(); }
+    $('corrBtn').addEventListener('click', openCorr);
+    updateFil();
+  }
+
+  setMin(small); applySelection(); setView('intro');
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(applyViewOffset);
+  status.classList.add('hide');
+}
+</script>
+</body>
+</html>
